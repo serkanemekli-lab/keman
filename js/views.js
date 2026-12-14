@@ -1,0 +1,814 @@
+/* Keman Yolculuğu — sayfalar */
+(function () {
+  'use strict';
+  var KY = window.KY, U = KY.U, S = KY.store, M = KY.music, A = KY.audio;
+  var h = U.h;
+  var V = (KY.views = {});
+  function C() { return KY.content; }
+
+  /* ---------- sayfa değişiminde temizlik ---------- */
+  var leaveFns = [];
+  V.onLeave = function (fn) { if (typeof fn === 'function') leaveFns.push(fn); };
+  V.leave = function () {
+    leaveFns.forEach(function (f) { try { f(); } catch (e) { console.error(e); } });
+    leaveFns = [];
+  };
+
+  /* ---------- küçük yapı taşları ---------- */
+  function pageHead(eyebrow, title, sub, extra) {
+    return h('header', { class: 'page-head' },
+      h('div', { class: 'page-head-text' },
+        eyebrow ? h('p', { class: 'eyebrow' }, eyebrow) : null,
+        h('h1', null, title),
+        sub ? h('p', { class: 'lead' }, sub) : null),
+      extra || null);
+  }
+  function starsEl(n) {
+    var e = h('span', { class: 'stars', 'aria-label': (n || 0) + ' yıldız' });
+    for (var i = 1; i <= 3; i++) e.append(U.icon('star', i <= n ? 'on' : 'off'));
+    return e;
+  }
+  function levelDots(n) {
+    var e = h('span', { class: 'level-dots', title: 'Zorluk ' + n + '/5', 'aria-label': 'Zorluk ' + n + '/5' });
+    for (var i = 1; i <= 5; i++) e.append(h('i', { class: i <= n ? 'on' : '' }));
+    return e;
+  }
+  function bar(pct, cls) { return h('span', { class: 'bar ' + (cls || '') }, h('span', { style: { width: U.clamp(pct, 0, 100) + '%' } })); }
+  function tag(text) { return h('span', { class: 'tag' }, text); }
+  function ring(pct, label, sub) {
+    var r = 30, c = 2 * Math.PI * r, off = c * (1 - U.clamp(pct, 0, 100) / 100);
+    var svg = U.s('svg', { viewBox: '0 0 72 72', width: '76', height: '76', 'aria-hidden': 'true' },
+      U.s('circle', { cx: '36', cy: '36', r: String(r), class: 'ring-bg' }),
+      U.s('circle', { cx: '36', cy: '36', r: String(r), class: 'ring-fg', 'stroke-dasharray': c.toFixed(1), 'stroke-dashoffset': off.toFixed(1), transform: 'rotate(-90 36 36)' }));
+    return h('div', { class: 'ring' }, svg, h('span', { class: 'ring-label' }, h('strong', null, label), sub ? h('small', null, sub) : null));
+  }
+  var CAT_NAMES = { nota: 'Nota okuma', ritim: 'Ritim', teori: 'Teori', terim: 'Terimler', keman: 'Keman bilgisi', teknik: 'Teknik', genel: 'Genel', kulak: 'Kulak' };
+
+  V.pieceCard = function (p) {
+    if (!p) return h('span');
+    var ps = S.piece(p.id);
+    return h('a', { class: 'piece-card', href: '#parca-' + p.id },
+      h('span', { class: 'pc-icon' }, U.icon(p.group === 'gam' ? 'route' : p.group === 'etut' ? 'target' : 'music')),
+      h('span', { class: 'pc-text' }, h('strong', null, p.title), h('span', { class: 'muted small' }, p.sub)),
+      h('span', { class: 'pc-meta' }, tag(p.key + ' · ' + p.meter), levelDots(p.level), starsEl(ps.stars || 0)));
+  };
+
+  /** Sınava hazırlık ölçüsü (0–100) */
+  V.readiness = function () {
+    var c = C(), st = S.get();
+    function lessonPct(units) {
+      var ids = [];
+      c.units.forEach(function (u) { if (units.indexOf(u.id) >= 0) ids = ids.concat(u.lessons); });
+      var d = ids.filter(function (id) { return st.lessons[id] && st.lessons[id].done; }).length;
+      return ids.length ? (d / ids.length) * 100 : 0;
+    }
+    var theory = lessonPct(['u2', 'u5']);
+    var technique = lessonPct(['u1', 'u3', 'u4', 'u6', 'u7', 'u8']);
+    var rep = (c.corePieces.filter(function (id) { return st.pieces[id] && st.pieces[id].stars > 0; }).length / c.corePieces.length) * 100;
+    var T = st.tools;
+    var ear = (Math.min(1, ((T.notes && T.notes.correct) || 0) / 60) +
+      Math.min(1, ((T.ear && T.ear.correct) || 0) / 30) +
+      Math.min(1, ((T.rhythm && T.rhythm.best) || 0) / 85) +
+      Math.min(1, ((T.sight && T.sight.total) || 0) / 15)) / 4 * 100;
+    return { theory: theory, technique: technique, rep: rep, ear: ear, total: (theory + technique + rep + ear) / 4 };
+  };
+  function nextLessonId() {
+    var c = C(), st = S.get();
+    for (var i = 0; i < c.order.length; i++) if (!(st.lessons[c.order[i]] && st.lessons[c.order[i]].done)) return c.order[i];
+    return null;
+  }
+
+  /* ---------- plan maddeleri ---------- */
+  function planItemDone(n, idx, item) {
+    var d = S.planDay(n);
+    if (d.items[idx]) return true;
+    if (item.type === 'lesson') return !!S.lesson(item.id).done;
+    return false;
+  }
+  function planItemRow(n, idx, item, onChange) {
+    var c = C(), label, href = null, icon = 'check';
+    if (item.type === 'lesson') { var l = c.lessons[item.id]; label = 'Ders: ' + (l ? l.title : item.id); href = '#ders-' + item.id; icon = 'book'; }
+    else if (item.type === 'piece') { var p = c.pieceById[item.id]; label = item.text || ('Parça: ' + (p ? p.title : item.id)); href = '#parca-' + item.id; icon = 'music'; }
+    else if (item.type === 'tool') { var t = KY.tools.list.find(function (x) { return x.id === item.id; }); label = item.text || (t && t.name); href = '#arac-' + item.id; icon = t ? t.icon : 'fork'; }
+    else if (item.type === 'link') { label = item.text; href = '#' + item.to; icon = 'exam'; }
+    else { label = item.text; icon = 'hand'; }
+    var id = 'pi-' + n + '-' + idx;
+    var cb = h('input', { type: 'checkbox', id: id });
+    cb.checked = planItemDone(n, idx, item);
+    var li = h('li', { class: 'plan-item' + (cb.checked ? ' done' : '') },
+      cb,
+      h('label', { for: id }, U.icon(icon, 'pi-ico'), h('span', null, label)),
+      item.min ? h('span', { class: 'muted small pi-min' }, item.min + ' dk') : null,
+      href ? h('a', { class: 'btn btn-ghost btn-xs', href: href }, 'Aç', U.icon('right')) : null);
+    cb.addEventListener('change', function () {
+      S.setPlanItem(n, idx, cb.checked);
+      li.classList.toggle('done', cb.checked);
+      if (onChange) onChange();
+    });
+    return li;
+  }
+  function planDayBody(day, onDone) {
+    var wrap = h('div', { class: 'plan-day-body' });
+    var list = h('ul', { class: 'plan-items' });
+    var foot = h('div', { class: 'plan-foot' });
+    function allDone() { return day.items.every(function (it, i) { return planItemDone(day.n, i, it); }); }
+    function renderFoot() {
+      U.clear(foot);
+      var d = S.planDay(day.n);
+      if (d.done) {
+        foot.append(h('span', { class: 'chip chip-ok' }, U.icon('check'), 'Gün tamamlandı'),
+          h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onClick: function () { S.reopenPlanDay(day.n); renderFoot(); if (onDone) onDone(); } }, 'Yeniden aç'));
+      } else {
+        var ready = allDone();
+        foot.append(h('button', {
+          class: 'btn ' + (ready ? 'btn-primary' : 'btn-ghost') + ' btn-sm', type: 'button',
+          onClick: function () { S.completePlanDay(day.n); U.toast('Gün ' + day.n + ' tamamlandı. Harika!', 'good'); renderFoot(); if (onDone) onDone(); }
+        }, U.icon('check'), ready ? 'Günü tamamla' : 'Günü yine de tamamla'));
+        if (!ready) foot.append(h('span', { class: 'muted small' }, 'Maddeleri yaptıkça işaretle.'));
+      }
+    }
+    day.items.forEach(function (it, i) { list.append(planItemRow(day.n, i, it, renderFoot)); });
+    renderFoot();
+    wrap.append(h('p', { class: 'muted' }, day.focus), list, foot);
+    return wrap;
+  }
+
+  /* =================== ANA SAYFA =================== */
+  V.ana = function () {
+    var st = S.get(), P = st.profile, c = C();
+    var hr = new Date().getHours();
+    var greet = hr < 5 ? 'İyi geceler' : hr < 11 ? 'Günaydın' : hr < 18 ? 'Merhaba' : hr < 23 ? 'İyi akşamlar' : 'İyi geceler';
+    var lv = S.level();
+    var el = h('div', { class: 'page page-home' });
+    el.append(pageHead(U.fmtDayLong(U.today()), greet + (P.name ? ', ' + P.name : '') + '!', null,
+      h('a', { class: 'level-chip', href: '#ilerleme', title: 'Seviyen ve puanın' },
+        h('span', { class: 'level-name' }, lv.name), h('span', { class: 'lc-tr muted small' }, lv.tr), bar(lv.pct, 'thin'), h('span', { class: 'lc-xp small' }, st.xp + ' puan' + (lv.next ? ' · sonraki: ' + lv.nextName : '')))));
+
+    var grid = h('div', { class: 'home-grid' });
+
+    /* geri sayım + dört tel hazırlık */
+    var days = U.daysUntil(P.examDate);
+    var r = V.readiness();
+    var bigTxt = days > 0 ? String(days) : days === 0 ? 'Bugün' : '✓';
+    var cd = h('section', { class: 'card countdown' },
+      h('div', { class: 'cd-top' },
+        h('div', null, h('p', { class: 'eyebrow' }, days > 0 ? 'Sınava kalan' : days === 0 ? 'Sınav günü' : 'Sınav tarihi geçti'),
+          h('div', { class: 'cd-num' }, h('span', { class: 'big' }, bigTxt), days > 0 ? h('span', null, 'gün') : null),
+          h('p', { class: 'muted small' }, U.fmtDayLong(P.examDate))),
+        ring(r.total, '%' + Math.round(r.total), 'hazır')),
+      h('div', { class: 'strings' },
+        stringRow('Sol', 'Teori', r.theory), stringRow('Re', 'Teknik', r.technique),
+        stringRow('La', 'Parçalar', r.rep), stringRow('Mi', 'Kulak ve okuma', r.ear)),
+      h('p', { class: 'muted small' }, 'Her tel bir alanı gösterir. Dersleri bitirdikçe, parçaları Çal-Kontrol ile çaldıkça ve araçlarla alıştırma yaptıkça teller dolar.'));
+    function stringRow(name, label, pct) {
+      return h('div', { class: 'string-row' },
+        h('span', { class: 'sr-name' }, name), h('span', { class: 'sr-label' }, label),
+        h('span', { class: 'sr-track' }, h('span', { class: 'sr-fill', style: { width: U.clamp(pct, 0, 100) + '%' } })),
+        h('span', { class: 'sr-pct' }, '%' + Math.round(pct)));
+    }
+    grid.append(cd);
+
+    /* bugünün planı */
+    var n = S.currentPlanDay(c.plan.length), day = c.plan[n - 1];
+    var planBox = h('section', { class: 'card today' });
+    function renderPlan() {
+      U.clear(planBox);
+      var cur = S.currentPlanDay(c.plan.length), dd = c.plan[cur - 1];
+      var allDoneDays = c.plan.every(function (x) { return S.planDay(x.n).done; });
+      planBox.append(h('div', { class: 'card-head' },
+        h('div', null, h('p', { class: 'eyebrow' }, 'Bugünün planı · Gün ' + cur + ' / ' + c.plan.length), h('h2', { class: 'card-title' }, allDoneDays ? 'Planın tamamı bitti!' : dd.title)),
+        h('a', { class: 'btn btn-ghost btn-sm', href: '#plan' }, 'Tüm plan', U.icon('right'))));
+      if (allDoneDays) { planBox.append(h('p', null, 'Bütün günleri tamamladın. Şimdi sevdiğin parçaları çal ve keyfini çıkar!')); return; }
+      planBox.append(planDayBody(dd, renderPlan));
+    }
+    renderPlan();
+    grid.append(planBox);
+    void day; void n;
+
+    /* kaldığın yer */
+    var nid = nextLessonId();
+    var cont = h('section', { class: 'card continue' });
+    if (nid) {
+      var nl = c.lessons[nid], nu = c.units.find(function (u) { return u.id === nl.unit; });
+      cont.append(h('p', { class: 'eyebrow' }, 'Sıradaki ders'), h('h2', { class: 'card-title' }, nl.title),
+        h('p', { class: 'muted' }, 'Ünite ' + nu.n + ' · ' + nu.title + ' · ≈ ' + nl.min + ' dk'),
+        h('a', { class: 'btn btn-primary', href: '#ders-' + nid }, U.icon('book'), 'Derse başla'));
+      if (st.lastLesson && st.lastLesson !== nid && c.lessons[st.lastLesson]) {
+        cont.append(h('p', { class: 'muted small' }, 'Son açtığın: ', h('a', { href: '#ders-' + st.lastLesson }, c.lessons[st.lastLesson].title)));
+      }
+    } else {
+      cont.append(h('p', { class: 'eyebrow' }, 'Dersler'), h('h2', { class: 'card-title' }, 'Bütün dersleri bitirdin!'), h('p', null, 'Parçalarla ve deneme sınavıyla devam et.'), h('a', { class: 'btn btn-primary', href: '#parcalar' }, 'Parçalara git'));
+    }
+    grid.append(cont);
+
+    /* hızlı araçlar */
+    var quick = h('section', { class: 'card quick' }, h('p', { class: 'eyebrow' }, 'Hızlı erişim'));
+    var qg = h('div', { class: 'quick-grid' });
+    ['akort', 'metronom', 'nota', 'kulak'].forEach(function (id) {
+      var t = KY.tools.list.find(function (x) { return x.id === id; });
+      qg.append(h('a', { class: 'quick-btn', href: '#arac-' + id }, U.icon(t.icon), h('span', null, t.name)));
+    });
+    quick.append(qg);
+
+    // iki bağımsız sütun (masaüstü); dar ekranda tek sütun ve öncelik sırası CSS ile
+    var timer = timerCard();
+    cd.classList.add('o1'); planBox.classList.add('o2'); timer.classList.add('o3'); cont.classList.add('o4'); quick.classList.add('o5');
+    U.clear(grid).append(h('div', { class: 'home-col' }, cd, cont), h('div', { class: 'home-col' }, planBox, timer, quick));
+    el.append(grid);
+    return el;
+  };
+
+  function timerCard() {
+    var P = S.get().profile;
+    var box = h('section', { class: 'card timer' });
+    var timeEl = h('div', { class: 'timer-time' });
+    var btnRow = h('div', { class: 'row wrap' });
+    var goalBox = h('div', { class: 'timer-goal' });
+    function render() {
+      var running = S.get().timer.running, el = S.timerElapsed();
+      timeEl.textContent = U.fmtTime(el / 1000);
+      box.classList.toggle('running', running);
+      U.clear(btnRow);
+      btnRow.append(h('button', {
+        class: 'btn ' + (running ? 'btn-ghost' : 'btn-primary'), type: 'button',
+        onClick: function () { if (S.get().timer.running) S.timerPause(); else { A.ctx(); S.timerStart(); } render(); }
+      }, U.icon(running ? 'pause' : 'play'), running ? 'Duraklat' : (el > 0 ? 'Devam et' : 'Pratiğe başla')));
+      if (el > 0) {
+        btnRow.append(h('button', {
+          class: 'btn btn-ghost', type: 'button', onClick: function () {
+            var m = S.timerFinish();
+            U.toast(m >= 1 ? m + ' dakika pratik kaydedildi. Eline sağlık!' : 'Bir dakikadan kısa sürdüğü için kaydedilmedi.', m >= 1 ? 'good' : 'info');
+            render(); renderGoal();
+          }
+        }, U.icon('check'), 'Bitir ve kaydet'));
+      }
+    }
+    function renderGoal() {
+      var today = S.todayMinutes(), goal = P.dailyGoal || 30, streak = S.streak();
+      U.clear(goalBox).append(
+        ring(today / goal * 100, Math.round(today) + '/' + goal, 'dk'),
+        h('div', null,
+          h('p', null, today >= goal ? 'Bugünkü hedefe ulaştın!' : 'Bugünkü hedef: ' + goal + ' dakika'),
+          h('p', { class: 'streak' }, U.icon('flame'), h('strong', null, String(streak)), ' günlük seri')));
+    }
+    box.append(h('p', { class: 'eyebrow' }, 'Pratik zamanlayıcı'), timeEl, btnRow, goalBox,
+      h('p', { class: 'muted small' }, 'Kemanı eline aldığında başlat. Sayfalar arasında gezinirken saymaya devam eder.'));
+    render(); renderGoal();
+    var iv = setInterval(function () { if (S.get().timer.running) timeEl.textContent = U.fmtTime(S.timerElapsed() / 1000); }, 500);
+    V.onLeave(function () { clearInterval(iv); });
+    return box;
+  }
+
+  /* =================== YOLCULUK =================== */
+  V.yolculuk = function () {
+    var c = C(), st = S.get();
+    var el = h('div', { class: 'page page-path' });
+    var done = S.lessonsDone();
+    el.append(pageHead('Müfredat', 'Yolculuk', c.order.length + ' ders, 8 ünite. Sıra önerilir ama zorunlu değil. Tamamlanan: ' + done + ' / ' + c.order.length + '.'));
+    var nid = nextLessonId();
+    c.units.forEach(function (u) {
+      var ud = u.lessons.filter(function (id) { return st.lessons[id] && st.lessons[id].done; }).length;
+      var sec = h('section', { class: 'unit' + (ud === u.lessons.length ? ' complete' : '') });
+      sec.append(h('div', { class: 'unit-head' },
+        h('span', { class: 'unit-num' }, String(u.n)),
+        h('div', { class: 'unit-text' }, h('h2', null, u.title), h('p', { class: 'muted' }, u.sub)),
+        h('div', { class: 'unit-prog' }, h('span', { class: 'small' }, ud + ' / ' + u.lessons.length), bar(ud / u.lessons.length * 100))));
+      var list = h('ol', { class: 'lesson-list' });
+      u.lessons.forEach(function (id) {
+        var l = c.lessons[id], ls = st.lessons[id] || {};
+        list.append(h('li', { class: (ls.done ? 'done' : '') + (id === nid ? ' next' : '') },
+          h('a', { href: '#ders-' + id },
+            h('span', { class: 'll-status' }, ls.done ? U.icon('check') : (id === nid ? U.icon('right') : h('span', { class: 'dot' }))),
+            h('span', { class: 'll-title' }, l.title),
+            h('span', { class: 'll-meta muted small' }, (ls.quiz != null ? 'test %' + ls.quiz + ' · ' : '') + '≈ ' + l.min + ' dk'))));
+      });
+      sec.append(list);
+      el.append(sec);
+    });
+    return el;
+  };
+
+  /* =================== DERS =================== */
+  function checklist(items, lid) {
+    var checks = S.lesson(lid).checks || {};
+    return h('ul', { class: 'checklist' }, items.map(function (txt, i) {
+      var id = 'ck-' + lid + '-' + i;
+      var cb = h('input', { type: 'checkbox', id: id });
+      cb.checked = !!checks[i];
+      var li = h('li', { class: checks[i] ? 'done' : '' }, cb, h('label', { for: id, html: txt }));
+      cb.addEventListener('change', function () { S.setCheck(lid, i, cb.checked); li.classList.toggle('done', cb.checked); });
+      return li;
+    }));
+  }
+  function renderBlock(b, L) {
+    switch (b.t) {
+      case 'p': return h('p', { html: b.html });
+      case 'h': return h('h2', null, b.text);
+      case 'list': return h(b.ordered ? 'ol' : 'ul', { class: 'list' }, b.items.map(function (x) { return h('li', { html: x }); }));
+      case 'steps':
+        return h('ol', { class: 'steps' }, b.items.map(function (x) {
+          var t = Array.isArray(x) ? x[0] : null, d = Array.isArray(x) ? x[1] : x;
+          return h('li', null, t ? h('strong', null, t) : null, h('span', { html: d }));
+        }));
+      case 'tip': {
+        var ic = b.kind === 'warn' ? 'warn' : b.kind === 'info' ? 'info' : b.kind === 'fun' ? 'sparkle' : 'bulb';
+        return h('aside', { class: 'callout callout-' + b.kind }, U.icon(ic), h('div', { html: b.html }));
+      }
+      case 'abc': return KY.Score({ abc: b.abc, caption: b.cap, compact: !b.full, check: !!b.check, names: b.names, fingers: b.fingers, tempo: b.tempo });
+      case 'piece': return V.pieceCard(C().pieceById[b.id]);
+      case 'widget': {
+        var w = KY.widgets.make(b.name, b.opts);
+        if (w._cleanup) V.onLeave(w._cleanup);
+        return w;
+      }
+      case 'tool': {
+        var t = KY.tools.list.find(function (x) { return x.id === b.id; });
+        return h('p', { class: 'tool-link' }, h('a', { class: 'btn btn-accent', href: '#arac-' + b.id }, U.icon(t ? t.icon : 'fork'), b.label || (t && t.name)));
+      }
+      case 'table':
+        return h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
+          h('thead', null, h('tr', null, b.head.map(function (c) { return h('th', null, c); }))),
+          h('tbody', null, b.rows.map(function (r) { return h('tr', null, r.map(function (c) { return h('td', { html: c }); })); }))));
+      case 'check': return checklist(b.items, L.id);
+      case 'link': return h('p', null, h('a', { class: 'btn btn-accent', href: '#' + b.to }, U.icon('right'), b.label));
+    }
+    return h('div');
+  }
+
+  V.ders = function (id) {
+    var c = C(), L = c.lessons[id];
+    if (!L) return V.notFound();
+    S.visitLesson(id);
+    var unit = c.units.find(function (u) { return u.id === L.unit; });
+    var idx = c.order.indexOf(id), prev = c.order[idx - 1], next = c.order[idx + 1];
+    var el = h('article', { class: 'page page-lesson' });
+    el.append(h('nav', { class: 'crumbs', 'aria-label': 'Konum' }, h('a', { href: '#yolculuk' }, 'Yolculuk'), h('span', null, ' / Ünite ' + unit.n + ' · ' + unit.title)));
+    var metaChips = h('div', { class: 'lesson-meta' }, tag('≈ ' + L.min + ' dk'), tag('Ders ' + (idx + 1) + ' / ' + c.order.length));
+    el.append(h('header', { class: 'lesson-head' }, h('h1', null, L.title), metaChips,
+      L.goals ? h('div', { class: 'goals' }, h('strong', null, 'Bu derste'), h('ul', null, L.goals.map(function (g) { return h('li', null, g); }))) : null));
+    var body = h('div', { class: 'lesson-body prose' });
+    L.blocks.forEach(function (b) { body.append(renderBlock(b, L)); });
+    el.append(body);
+
+    var doneBox = h('section', { class: 'lesson-done card' });
+    function renderDone() {
+      U.clear(doneBox);
+      var ls = S.lesson(id);
+      if (ls.done) {
+        doneBox.classList.add('is-done');
+        doneBox.append(h('div', { class: 'ld-text' }, U.icon('check', 'ld-icon'), h('div', null, h('strong', null, 'Bu dersi tamamladın.'), ls.quiz != null ? h('span', { class: 'muted small' }, ' En iyi test sonucun: %' + ls.quiz) : null)),
+          next ? h('a', { class: 'btn btn-primary', href: '#ders-' + next }, 'Sonraki ders', U.icon('right')) : h('a', { class: 'btn btn-primary', href: '#sinav' }, 'Deneme sınavına git'));
+      } else {
+        doneBox.classList.remove('is-done');
+        var hasQuiz = L.quiz && L.quiz.length;
+        doneBox.append(h('div', { class: 'ld-text' }, h('strong', null, hasQuiz ? 'Testi %70 ile geçince ders tamamlanır.' : 'Dersi bitirdin mi?'),
+          h('span', { class: 'muted small' }, hasQuiz ? ' İstersen şimdi de tamamlayabilirsin.' : ' Alıştırmaları yaptıysan tamamla.')),
+          h('button', { class: 'btn ' + (hasQuiz ? 'btn-ghost' : 'btn-primary'), type: 'button', onClick: function () { if (S.completeLesson(id)) U.toast('Ders tamamlandı! +30 puan', 'good'); renderDone(); } }, U.icon('check'), 'Dersi tamamla'));
+      }
+    }
+    if (L.quiz && L.quiz.length) {
+      var count = KY.expandQuestions(L.quiz).length;
+      el.append(h('section', { class: 'lesson-quiz card' }, h('h2', { class: 'card-title' }, 'Kısa test'),
+        KY.Quiz({
+          questions: L.quiz, title: 'Ders testi', intro: count + ' soru · geçmek için %70',
+          onFinish: function (r) {
+            S.setQuiz(id, r.pct);
+            if (r.pass) { if (S.completeLesson(id)) U.toast('Ders tamamlandı! +30 puan', 'good'); S.addXP(10, 'quizpass:' + id); }
+            renderDone();
+          }
+        })));
+    }
+    renderDone();
+    el.append(doneBox);
+    el.append(h('nav', { class: 'pager' },
+      prev ? h('a', { class: 'pager-prev', href: '#ders-' + prev }, U.icon('left'), h('span', null, h('small', null, 'Önceki'), c.lessons[prev].title)) : h('span'),
+      next ? h('a', { class: 'pager-next', href: '#ders-' + next }, h('span', null, h('small', null, 'Sonraki'), c.lessons[next].title), U.icon('right')) : h('span')));
+    return el;
+  };
+
+  /* =================== PARÇALAR =================== */
+  V.parcalar = function () {
+    var c = C(), st = S.get();
+    var stars = 0, max = c.pieces.length * 3;
+    c.pieces.forEach(function (p) { stars += (st.pieces[p.id] && st.pieces[p.id].stars) || 0; });
+    var el = h('div', { class: 'page page-pieces' });
+    el.append(pageHead('Repertuvar', 'Parçalar', 'Dinle, eşlikle çal, Çal-Kontrol ile yıldız topla. Gruplar kolaydan zora sıralı.',
+      h('div', { class: 'stat-chip' }, U.icon('star'), h('strong', null, String(stars)), h('span', { class: 'muted' }, ' / ' + max + ' yıldız'))));
+    c.pieceGroups.forEach(function (g) {
+      var list = c.pieces.filter(function (p) { return p.group === g.id; });
+      el.append(h('section', { class: 'group' },
+        h('div', { class: 'group-head' }, h('h2', null, g.title), h('span', { class: 'muted' }, g.sub)),
+        h('div', { class: 'piece-grid' }, list.map(V.pieceCard))));
+    });
+    return el;
+  };
+
+  V.parca = function (id) {
+    var c = C(), p = c.pieceById[id];
+    if (!p) return V.notFound();
+    var ps = S.piece(id), L = p.lesson && c.lessons[p.lesson];
+    var group = c.pieceGroups.find(function (g) { return g.id === p.group; });
+    var el = h('article', { class: 'page page-piece' });
+    el.append(h('nav', { class: 'crumbs', 'aria-label': 'Konum' }, h('a', { href: '#parcalar' }, 'Parçalar'), h('span', null, ' / ' + group.title)));
+    el.append(h('header', { class: 'piece-head' },
+      h('div', null, h('h1', null, p.title), h('p', { class: 'muted' }, p.sub)),
+      h('div', { class: 'piece-tags' }, tag(p.key), tag(p.meter), tag('≈ ' + (M.abcTempo(p.abc) || 90) + ' vuruş/dk'), levelDots(p.level), starsEl(ps.stars || 0))));
+    el.append(h('p', { class: 'lead' }, p.desc));
+    el.append(h('section', { class: 'card score-card' }, KY.Score({ abc: p.abc, check: true, pieceId: id, perLine: p.perLine })));
+    var side = h('div', { class: 'piece-info' });
+    if (p.tips && p.tips.length) side.append(h('section', { class: 'card' }, h('h3', { class: 'card-title' }, 'İpuçları'), h('ul', { class: 'list' }, p.tips.map(function (t) { return h('li', null, t); }))));
+    side.append(h('section', { class: 'card' }, h('h3', { class: 'card-title' }, 'Nasıl çalışılır?'),
+      h('ul', { class: 'list' },
+        h('li', null, h('strong', null, 'Dinle: '), 'parçayı eşlikle dinlersin. Notalara dokunarak tek tek de dinleyebilirsin.'),
+        h('li', null, h('strong', null, 'Çal-Kontrol: '), 'mikrofon seni dinler; doğru notayı çalınca sıradakine geçer. Bitirince yıldız kazanırsın.'),
+        h('li', null, h('strong', null, 'Melodi sesi kapalı: '), 'yalnızca eşlik çalar, melodiyi sen çalarsın.'),
+        h('li', null, h('strong', null, 'Tempo: '), 'yeni bir parçaya %60–70 ile başla, temiz çaldıkça artır.')),
+      L ? h('p', { class: 'muted small' }, 'İlgili ders: ', h('a', { href: '#ders-' + L.id }, L.title)) : null,
+      (ps.plays || ps.listened) ? h('p', { class: 'muted small' }, (ps.plays ? ps.plays + ' kez Çal-Kontrol ile çaldın' : '') + (ps.plays && ps.listened ? ' · ' : '') + (ps.listened ? ps.listened + ' kez dinledin' : '') + (ps.best != null ? ' · en az hata: ' + ps.best : '')) : null));
+    el.append(side);
+    return el;
+  };
+
+  /* =================== ARAÇLAR =================== */
+  V.araclar = function () {
+    var el = h('div', { class: 'page page-tools' });
+    el.append(pageHead('Çalışma araçları', 'Araçlar', 'Her biri kısa, günlük alıştırmalar için. Mikrofon kullananlar için tarayıcı izin isteyecek.'));
+    var grid = h('div', { class: 'tool-grid' });
+    KY.tools.list.forEach(function (t) {
+      grid.append(h('a', { class: 'tool-card', href: '#arac-' + t.id }, h('span', { class: 'tc-icon' }, U.icon(t.icon)), h('strong', null, t.name), h('span', { class: 'muted small' }, t.desc)));
+    });
+    el.append(grid);
+    return el;
+  };
+  V.arac = function (id) {
+    var t = KY.tools.list.find(function (x) { return x.id === id; });
+    if (!t || !KY.tools[id]) return V.notFound();
+    var el = h('div', { class: 'page page-tool' });
+    el.append(h('nav', { class: 'crumbs', 'aria-label': 'Konum' }, h('a', { href: '#araclar' }, 'Araçlar'), h('span', null, ' / ' + t.name)));
+    el.append(pageHead(null, t.name, t.desc));
+    var tool = KY.tools[id]();
+    if (tool._cleanup) V.onLeave(tool._cleanup);
+    el.append(tool);
+    return el;
+  };
+
+  /* =================== SINAV PLANI =================== */
+  V.plan = function () {
+    var c = C(), P = S.get().profile;
+    var cur = S.currentPlanDay(c.plan.length);
+    var daysLeft = U.daysUntil(P.examDate);
+    var remaining = c.plan.filter(function (d) { return !S.planDay(d.n).done; }).length;
+    var el = h('div', { class: 'page page-plan' });
+    el.append(pageHead('Yol haritası', 'Sınav planı', c.plan.length + ' günlük plan; her gün 30–45 dakika. Bir günü kaçırırsan dert etme, kaldığın yerden devam et.'));
+    var note;
+    if (daysLeft < 0) note = 'Sınav tarihi geçti. Plan yine de bir tekrar rehberi olarak işine yarar; Ayarlar’dan yeni bir hedef tarih girebilirsin.';
+    else if (remaining <= daysLeft) note = 'Sınava ' + daysLeft + ' gün var, planda ' + remaining + ' gün kaldı. Tam zamanında gidiyorsun.';
+    else note = 'Sınava ' + daysLeft + ' gün var ama planda ' + remaining + ' gün kaldı. Bazı günlerde iki günü birleştir ya da “Esnek gün”ü atla.';
+    el.append(h('div', { class: 'card plan-status' }, U.icon('calendar'), h('p', null, note)));
+    var list = h('div', { class: 'plan-list' });
+    c.plan.forEach(function (d) {
+      var pd = S.planDay(d.n);
+      var date = U.addDays(P.startDate || U.today(), d.n - 1);
+      var det = h('details', { class: 'plan-day' + (pd.done ? ' done' : '') + (d.n === cur ? ' current' : '') });
+      if (d.n === cur) det.open = true;
+      var status = pd.done ? h('span', { class: 'chip chip-ok' }, U.icon('check'), 'Tamam') : d.n === cur ? h('span', { class: 'chip chip-cur' }, 'Sıradaki') : h('span', { class: 'muted small' }, U.fmtDay(date));
+      det.append(h('summary', null, h('span', { class: 'pd-num' }, String(d.n)), h('span', { class: 'pd-title' }, d.title), status));
+      det.append(planDayBody(d, function () {
+        var x = S.planDay(d.n);
+        det.classList.toggle('done', !!x.done);
+      }));
+      list.append(det);
+    });
+    el.append(list);
+    return el;
+  };
+
+  /* =================== DENEME SINAVI =================== */
+  function examQuestions() {
+    var c = C(), pool = {};
+    c.order.forEach(function (id) {
+      (c.lessons[id].quiz || []).forEach(function (q) {
+        if (q.type && q.type !== 'tf') return;
+        var cat = q.cat || 'genel';
+        (pool[cat] = pool[cat] || []).push(q);
+      });
+    });
+    function pick(arr, n) { return U.shuffle(arr || []).slice(0, n); }
+    var out = [{ type: 'note', n: 4, min: 55, max: 83 }, { type: 'pos', n: 2 }];
+    out = out.concat(pick(pool.ritim, 4), pick(pool.teori, 4), pick(pool.terim, 3), pick((pool.keman || []).concat(pool.teknik || []), 3));
+    out.push({ type: 'string', n: 1 }, { type: 'hl', n: 1 }, { type: 'interval', n: 1 });
+    return out;
+  }
+  V.sinav = function () {
+    var st = S.get(), c = C();
+    var el = h('div', { class: 'page page-exam' });
+    el.append(pageHead('Kendini dene', 'Deneme sınavı', 'Teori ve kulak sorularıyla kendini sına, uygulama becerilerini değerlendir. Kursun istediklerini de buraya ekleyebilirsin.'));
+
+    /* teori denemesi */
+    var result = h('div', { class: 'exam-result' });
+    var quizHost = h('div');
+    function newQuiz() {
+      U.clear(quizHost).append(KY.Quiz({
+        questions: examQuestions(), title: 'Teori ve kulak denemesi', startLabel: 'Denemeye başla',
+        intro: 'Yaklaşık 24 soru: nota okuma, ritim, teori, terimler, keman bilgisi ve kulak. Süre sınırı yok.',
+        passPct: 70,
+        onFinish: function (r) {
+          var cats = {};
+          r.answers.forEach(function (a) { var k = a.cat || 'genel'; cats[k] = cats[k] || { ok: 0, n: 0 }; cats[k].n++; if (a.ok) cats[k].ok++; });
+          S.addExamAttempt({ at: Date.now(), pct: r.pct, correct: r.correct, total: r.total, cats: cats });
+          U.clear(result).append(h('h3', null, 'Alanlara göre sonuç'), h('div', { class: 'cat-list' }, Object.keys(cats).map(function (k) {
+            var p = U.pct(cats[k].ok, cats[k].n);
+            return h('div', { class: 'cat-row' }, h('span', null, CAT_NAMES[k] || k), bar(p, p >= 70 ? 'ok' : p >= 50 ? 'mid' : 'low'), h('span', { class: 'small' }, cats[k].ok + '/' + cats[k].n));
+          })), h('p', { class: 'muted small' }, 'Yüzdesi düşük alanların derslerine dönüp testlerini yeniden çözebilirsin.'));
+          renderHistory();
+        }
+      }));
+    }
+    newQuiz();
+    el.append(h('section', { class: 'card' }, h('h2', { class: 'card-title' }, 'Teori ve kulak denemesi'), quizHost, result));
+
+    /* öz değerlendirme */
+    var skillsBox = h('section', { class: 'card' });
+    var summary = h('div', { class: 'skills-summary' });
+    function updSummary() {
+      var vals = c.skills.map(function (sk) { return S.get().exam.self[sk.id] || 0; });
+      var ready = vals.filter(function (v) { return v === 2; }).length, part = vals.filter(function (v) { return v === 1; }).length;
+      U.clear(summary).append(bar((ready + part * 0.5) / vals.length * 100, 'ok'),
+        h('span', { class: 'small' }, ready + ' hazır · ' + part + ' kısmen · ' + (vals.length - ready - part) + ' henüz değil'));
+    }
+    skillsBox.append(h('h2', { class: 'card-title' }, 'Uygulama: öz değerlendirme'),
+      h('p', { class: 'muted' }, 'Kemanla yapman beklenenler. Dürüstçe işaretle; “Henüz değil” olanlar bu haftanın odağı olsun. Bir maddeye dokunursan ilgili derse ya da parçaya gidersin.'), summary);
+    var sl = h('div', { class: 'skills' });
+    c.skills.forEach(function (sk) {
+      var v = st.exam.self[sk.id] || 0;
+      var row = h('div', { class: 'skill-row', 'data-level': String(v) });
+      var seg = KY.tools.segmented([{ v: 0, l: 'Henüz değil' }, { v: 1, l: 'Kısmen' }, { v: 2, l: 'Hazırım' }], v, function (nv) { S.setSelf(sk.id, nv); row.dataset.level = String(nv); updSummary(); }, sk.text);
+      row.append(h('a', { class: 'skill-text', href: sk.link }, sk.text), seg);
+      sl.append(row);
+    });
+    skillsBox.append(sl);
+    updSummary();
+    el.append(skillsBox);
+
+    /* kursun istedikleri */
+    var customBox = h('section', { class: 'card' });
+    var input = h('input', { type: 'text', id: 'custom-item', placeholder: 'Örn. Sol majör gam 2 oktav, bağlı', maxlength: '140', autocomplete: 'off' });
+    var ul = h('ul', { class: 'checklist custom-list' });
+    function renderCustom() {
+      U.clear(ul);
+      var items = S.get().exam.custom;
+      if (!items.length) { ul.append(h('li', { class: 'muted' }, 'Henüz madde yok. Kurs bir sınav programı verdiyse buraya ekle.')); return; }
+      items.forEach(function (it) {
+        var id = 'cu-' + it.id;
+        var cb = h('input', { type: 'checkbox', id: id });
+        cb.checked = !!it.done;
+        cb.addEventListener('change', function () { S.toggleCustom(it.id); renderCustom(); });
+        ul.append(h('li', { class: it.done ? 'done' : '' }, cb, h('label', { for: id }, it.text),
+          h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Sil', onClick: function () { S.removeCustom(it.id); renderCustom(); } }, U.icon('trash'))));
+      });
+    }
+    var form = h('form', { class: 'add-row' }, input, h('button', { class: 'btn btn-primary', type: 'submit' }, U.icon('plus'), 'Ekle'));
+    form.addEventListener('submit', function (e) { e.preventDefault(); var v = input.value.trim(); if (!v) return; S.addCustom(v); input.value = ''; renderCustom(); });
+    customBox.append(h('h2', { class: 'card-title' }, 'Kursun istedikleri'), h('p', { class: 'muted' }, 'Kursun verdiği sınav programını madde madde ekle ve hazır oldukça işaretle.'), form, ul);
+    renderCustom();
+    el.append(customBox);
+
+    /* geçmiş */
+    var hist = h('section', { class: 'card' });
+    function renderHistory() {
+      U.clear(hist);
+      var at = S.get().exam.attempts.slice().reverse().slice(0, 8);
+      hist.append(h('h2', { class: 'card-title' }, 'Önceki denemeler'));
+      if (!at.length) { hist.append(h('p', { class: 'muted' }, 'Henüz deneme yok.')); return; }
+      hist.append(h('ul', { class: 'history' }, at.map(function (a) {
+        return h('li', null, h('span', null, new Date(a.at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }) + ' ' + new Date(a.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })), bar(a.pct, a.pct >= 70 ? 'ok' : 'mid'), h('strong', null, '%' + a.pct));
+      })));
+    }
+    renderHistory();
+    el.append(hist);
+    el.append(h('p', null, h('a', { class: 'btn btn-ghost', href: '#ders-u8-sinavgunu' }, U.icon('book'), 'Sınav günü kontrol listesi')));
+    return el;
+  };
+
+  /* =================== İLERLEME =================== */
+  V.ilerleme = function () {
+    var st = S.get(), c = C(), lv = S.level();
+    var el = h('div', { class: 'page page-progress' });
+    el.append(pageHead('Gelişimin', 'İlerleme', 'Ne kadar yol aldığını gör. Verilerin bu tarayıcıda saklanır; ara sıra yedek al.'));
+    var week = 0;
+    for (var i = 0; i < 7; i++) week += st.practice[U.addDays(U.today(), -i)] || 0;
+    var stars = 0;
+    Object.keys(st.pieces).forEach(function (k) { stars += st.pieces[k].stars || 0; });
+    var stats = h('div', { class: 'stats' },
+      stat('clock', U.fmtMin(S.totalMinutes()), 'toplam pratik'),
+      stat('calendar', U.fmtMin(week), 'son 7 gün'),
+      stat('flame', S.streak() + ' gün', 'seri'),
+      stat('book', S.lessonsDone() + ' / ' + c.order.length, 'ders'),
+      stat('star', String(stars), 'yıldız'),
+      stat('trophy', lv.name, st.xp + ' puan'));
+    el.append(stats);
+    function stat(icon, big, label) { return h('div', { class: 'stat' }, U.icon(icon), h('strong', null, big), h('span', { class: 'muted small' }, label)); }
+
+    /* seviye */
+    el.append(h('section', { class: 'card level-card' },
+      h('div', { class: 'lvl-row' }, h('div', null, h('p', { class: 'eyebrow' }, 'Seviyen (tempo terimleriyle)'), h('h2', { class: 'card-title' }, lv.name + ' · ' + lv.tr)),
+        h('span', { class: 'muted small' }, lv.next ? 'Sonraki: ' + lv.nextName + ' (' + lv.next + ' puan)' : 'En yüksek seviye!')),
+      bar(lv.pct),
+      h('p', { class: 'muted small' }, 'Seviye adları, yavaştan hızlıya tempo terimleri: Largo, Adagio, Andante, Moderato, Allegretto, Allegro, Vivace, Presto. Puanı ders bitirerek, testleri geçerek, parça çalarak ve pratik süresiyle kazanırsın.')));
+
+    /* ısı haritası */
+    var hm = h('section', { class: 'card' }, h('h2', { class: 'card-title' }, 'Son 10 hafta'));
+    var grid = h('div', { class: 'heatmap', role: 'img', 'aria-label': 'Günlük pratik haritası' });
+    var today = U.parseDate(U.today());
+    var dow = (today.getDay() + 6) % 7;
+    var start = U.addDays(U.today(), -(9 * 7 + dow));
+    for (var col = 0; col < 10; col++) {
+      var colEl = h('div', { class: 'hm-col' });
+      for (var row = 0; row < 7; row++) {
+        var d = U.addDays(start, col * 7 + row);
+        var future = d > U.today();
+        var min = st.practice[d] || 0, act = st.activity[d];
+        var lvl = future ? -1 : min >= 30 ? 4 : min >= 15 ? 3 : min > 0 ? 2 : act ? 1 : 0;
+        colEl.append(h('span', { class: 'hm-cell l' + lvl, title: U.fmtDay(d) + ': ' + (min ? Math.round(min) + ' dk' : act ? 'etkinlik var' : 'çalışma yok') }));
+      }
+      grid.append(colEl);
+    }
+    hm.append(h('div', { class: 'hm-wrap' }, h('div', { class: 'hm-days muted small' }, h('span', null, 'Pzt'), h('span', null, ''), h('span', null, 'Çar'), h('span', null, ''), h('span', null, 'Cum'), h('span', null, ''), h('span', null, 'Paz')), grid),
+      h('div', { class: 'hm-legend muted small' }, 'Az', h('span', { class: 'hm-cell l1' }), h('span', { class: 'hm-cell l2' }), h('span', { class: 'hm-cell l3' }), h('span', { class: 'hm-cell l4' }), 'Çok'));
+    /* elle süre ekleme */
+    var dateIn = h('input', { type: 'date', id: 'man-date', value: U.today(), max: U.today() });
+    var minIn = h('input', { type: 'number', id: 'man-min', min: '1', max: '300', value: '20', inputmode: 'numeric' });
+    var manForm = h('form', { class: 'add-row' }, h('label', { for: 'man-date', class: 'small muted' }, 'Tarih'), dateIn, h('label', { for: 'man-min', class: 'small muted' }, 'Dakika'), minIn, h('button', { class: 'btn btn-ghost', type: 'submit' }, U.icon('plus'), 'Süre ekle'));
+    manForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var m = +minIn.value, d = dateIn.value || U.today();
+      if (!(m > 0) || m > 300) { U.toast('1 ile 300 arasında bir dakika gir.', 'warn'); return; }
+      S.addPractice(m, d);
+      U.toast(m + ' dakika eklendi.', 'good');
+      KY.app.render();
+    });
+    hm.append(h('details', { class: 'manual' }, h('summary', null, 'Uygulama dışında çalıştın mı? Süreyi elle ekle'), manForm));
+    el.append(hm);
+
+    /* üniteler */
+    var units = h('section', { class: 'card' }, h('h2', { class: 'card-title' }, 'Ünitelere göre'));
+    c.units.forEach(function (u) {
+      var d = u.lessons.filter(function (id) { return st.lessons[id] && st.lessons[id].done; }).length;
+      units.append(h('div', { class: 'cat-row' }, h('a', { href: '#yolculuk' }, u.n + '. ' + u.title), bar(d / u.lessons.length * 100, 'ok'), h('span', { class: 'small' }, d + '/' + u.lessons.length)));
+    });
+    el.append(units);
+
+    /* rozetler */
+    var bd = h('section', { class: 'card' }, h('h2', { class: 'card-title' }, 'Rozetler'));
+    var bg = h('div', { class: 'badge-grid' });
+    S.BADGES.forEach(function (b) {
+      var got = st.badges[b.id];
+      bg.append(h('div', { class: 'badge' + (got ? ' got' : '') }, h('span', { class: 'badge-icon' }, U.icon(b.icon)),
+        h('strong', null, b.name), h('span', { class: 'muted small' }, b.desc),
+        got ? h('span', { class: 'small badge-date' }, new Date(got).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })) : null));
+    });
+    bd.append(bg);
+    el.append(bd);
+
+    el.append(V.backupCard());
+    return el;
+  };
+
+  /** Yedekleme kartı (İlerleme ve Ayarlar’da) */
+  V.backupCard = function () {
+    var st = S.get();
+    var box = h('section', { class: 'card backup' });
+    var fileIn = h('input', { type: 'file', accept: 'application/json,.json', id: 'backup-file', class: 'visually-hidden' });
+    fileIn.addEventListener('change', function () {
+      var f = fileIn.files && fileIn.files[0];
+      if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        U.confirm('Yedekten yüklensin mi?', 'Bu bilgisayardaki şimdiki ilerlemenin yerine yedekteki ilerleme geçecek.', 'Yükle').then(function (ok) {
+          if (!ok) return;
+          try { S.importJSON(String(rd.result)); U.toast('Yedek yüklendi.', 'good'); }
+          catch (e) { U.toast(e.message || 'Dosya okunamadı.', 'warn', 5000); }
+        });
+      };
+      rd.readAsText(f);
+      fileIn.value = '';
+    });
+    var last = st.backupAt ? new Date(st.backupAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'hiç alınmadı';
+    box.append(h('h2', { class: 'card-title' }, 'Yedekleme'),
+      h('p', null, 'İlerlemen bu tarayıcıda otomatik kaydedilir. Tarayıcı verileri silinirse kaybolmasın diye haftada bir yedek dosyası indir; başka bir bilgisayara geçerken de bu dosyayı yüklersin.'),
+      h('p', { class: 'muted small' }, 'Son yedek: ' + last + (S.remoteStatus === 'on' ? ' · claude.ai hesabında da kaydediliyor' : '')),
+      h('div', { class: 'row wrap' },
+        h('button', {
+          class: 'btn btn-primary', type: 'button', onClick: function () {
+            S.downloadBackup().then(function (r) {
+              if (r === 'saved') U.toast('Yedek dosyası indirildi.', 'good');
+              else if (r === 'declined') U.toast('İndirme iptal edildi.', 'info');
+              else U.toast('İndirilemedi. “Panoya kopyala”yı dene.', 'warn');
+            });
+          }
+        }, U.icon('down'), 'Yedeği indir'),
+        h('label', { class: 'btn btn-ghost', for: 'backup-file' }, U.icon('up'), 'Yedekten yükle'), fileIn,
+        h('button', {
+          class: 'btn btn-ghost', type: 'button', onClick: function () {
+            var json = S.exportJSON();
+            U.copyText(json).then(function () { U.toast('Yedek panoya kopyalandı. Bir not dosyasına yapıştırıp sakla.', 'good', 4500); })
+              .catch(function () { U.toast('Panoya kopyalanamadı.', 'warn'); });
+          }
+        }, U.icon('copy'), 'Panoya kopyala')),
+      h('p', { class: 'muted small' }, 'İpucu (Mac): Safari’de, uzun süre girilmeyen sitelerin verilerini silebilir. Bunu önlemek için uygulamayı Safari’de açıkken “Dosya > Dock’a Ekle” ile uygulama gibi kur ya da Chrome kullan.'));
+    return box;
+  };
+
+  /* =================== AYARLAR =================== */
+  V.ayarlar = function () {
+    var P = S.get().profile;
+    var el = h('div', { class: 'page page-settings' });
+    el.append(pageHead('Kişiselleştir', 'Ayarlar', null));
+    function field(label, control, hint, forId) {
+      return h('div', { class: 'field' }, h('label', { class: 'field-label', for: forId || null }, label), control, hint ? h('p', { class: 'muted small' }, hint) : null);
+    }
+    var nameIn = h('input', { type: 'text', id: 'set-name', value: P.name || '', maxlength: '40', autocomplete: 'given-name' });
+    nameIn.addEventListener('change', function () { S.patch(function (s) { s.profile.name = nameIn.value.trim(); }); });
+    var dateIn = h('input', { type: 'date', id: 'set-exam', value: P.examDate });
+    dateIn.addEventListener('change', function () { if (dateIn.value) S.patch(function (s) { s.profile.examDate = dateIn.value; }); });
+    var startIn = h('input', { type: 'date', id: 'set-start', value: P.startDate || U.today() });
+    startIn.addEventListener('change', function () { if (startIn.value) S.patch(function (s) { s.profile.startDate = startIn.value; }); });
+    var goalSel = KY.tools.segmented([{ v: 20, l: '20 dk' }, { v: 30, l: '30 dk' }, { v: 45, l: '45 dk' }, { v: 60, l: '60 dk' }], P.dailyGoal || 30, function (v) { S.patch(function (s) { s.profile.dailyGoal = v; }); }, 'Günlük hedef');
+    var namingSel = KY.tools.segmented([{ v: 'solfej', l: 'Do Re Mi' }, { v: 'harf', l: 'C D E' }], P.naming || 'solfej', function (v) { S.patch(function (s) { s.profile.naming = v; }); }, 'Nota adları');
+    var themeSel = KY.tools.segmented([{ v: 'system', l: 'Sistem' }, { v: 'light', l: 'Açık' }, { v: 'dark', l: 'Koyu' }], P.theme || 'system', function (v) { S.patch(function (s) { s.profile.theme = v; }); KY.app.applyTheme(); }, 'Görünüm');
+    var a4Sel = KY.tools.segmented([{ v: 440, l: '440 Hz' }, { v: 441, l: '441 Hz' }, { v: 442, l: '442 Hz' }], P.a4 || 440, function (v) { S.patch(function (s) { s.profile.a4 = v; }); }, 'La frekansı');
+    var vol = h('input', { type: 'range', id: 'set-vol', min: '0', max: '1', step: '0.05', value: String(P.volume != null ? P.volume : 0.8) });
+    vol.addEventListener('input', function () { A.setVolume(+vol.value); });
+    vol.addEventListener('change', function () { S.patch(function (s) { s.profile.volume = +vol.value; }, true); A.ctx(); A.playNote(69, 0.6, 'violin'); });
+
+    el.append(h('section', { class: 'card form' },
+      h('h2', { class: 'card-title' }, 'Sen ve hedefin'),
+      field('Adın', nameIn, 'Ana sayfada seni adınla karşılar.', 'set-name'),
+      field('Sınav tarihi', dateIn, 'Geri sayım ve plan bu tarihe göre hesaplanır.', 'set-exam'),
+      field('Plana başlama tarihi', startIn, 'Plan günlerinin önerilen tarihleri buradan başlar.', 'set-start'),
+      field('Günlük pratik hedefi', goalSel)));
+    el.append(h('section', { class: 'card form' },
+      h('h2', { class: 'card-title' }, 'Ses ve nota'),
+      field('Nota adları', namingSel, 'Dizek altındaki etiketler ve testler için.'),
+      field('Ses düzeyi', vol, null, 'set-vol'),
+      field('Referans La frekansı', a4Sel, 'Kurslar genellikle 440 Hz kullanır.'),
+      field('Görünüm', themeSel)));
+    el.append(V.backupCard());
+    el.append(h('section', { class: 'card danger' },
+      h('h2', { class: 'card-title' }, 'İlerlemeyi sıfırla'),
+      h('p', { class: 'muted' }, 'Bütün dersler, puanlar, pratik süreleri ve rozetler silinir (adın ve sınav tarihin kalır). Önce yedek almanı öneririm.'),
+      h('button', {
+        class: 'btn btn-danger', type: 'button', onClick: function () {
+          U.confirm('Her şey sıfırlansın mı?', 'Bu işlem geri alınamaz. Yedek almadıysan önce “Yedeği indir”i kullan.', 'Evet, sıfırla', true).then(function (ok) {
+            if (ok) { S.reset(); U.toast('İlerleme sıfırlandı.', 'info'); location.hash = '#ana'; }
+          });
+        }
+      }, U.icon('trash'), 'Sıfırla')));
+    el.append(h('section', { class: 'card about' },
+      h('h2', { class: 'card-title' }, 'Hakkında'),
+      h('p', null, 'Keman Yolculuğu, sıfırdan A2 düzeyine keman öğrenmek için hazırlanmış bir çalışma uygulamasıdır. Notalar abcjs kütüphanesiyle çizilir; sesler tarayıcıda üretilir, hiçbir ses kaydı dışarı gönderilmez.'),
+      h('p', { class: 'muted small' }, 'Sürüm 1.0 · Kayıtlar: ' + (S.localOk() ? 'bu tarayıcı' : 'tarayıcı belleği kullanılamıyor; yedek almayı unutma') + (S.remoteStatus === 'on' ? ' + claude.ai hesabı' : ''))));
+    return el;
+  };
+
+  /* =================== HOŞ GELDİN (ilk açılış) =================== */
+  V.onboarding = function (done) {
+    var P = S.get().profile;
+    var name = h('input', { type: 'text', id: 'ob-name', maxlength: '40', placeholder: 'Adın', autocomplete: 'given-name', value: P.name || '' });
+    var date = h('input', { type: 'date', id: 'ob-date', value: P.examDate || '2027-01-05' });
+    var goal = 30, exp = 'some';
+    var goalSel = KY.tools.segmented([{ v: 20, l: '20 dk' }, { v: 30, l: '30 dk' }, { v: 45, l: '45 dk' }], goal, function (v) { goal = v; }, 'Günlük hedef');
+    var expSel = KY.tools.segmented([{ v: 'none', l: 'Hiç çalmadım' }, { v: 'some', l: 'Biraz denedim' }, { v: 'past', l: 'Eskiden çalıyordum' }], exp, function (v) { exp = v; }, 'Deneyim');
+    var body = h('div', { class: 'onboard' },
+      h('p', null, 'Bu uygulama seni adım adım, keyifle A2 düzeyine taşımak için var. Birkaç kısa soru:'),
+      h('div', { class: 'field' }, h('label', { class: 'field-label', for: 'ob-name' }, 'Sana nasıl hitap edeyim?'), name),
+      h('div', { class: 'field' }, h('label', { class: 'field-label', for: 'ob-date' }, 'Sınav tarihi'), date),
+      h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Günde ne kadar çalışmak istersin?'), goalSel),
+      h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Kemanla geçmişin'), expSel),
+      h('p', { class: 'muted small' }, 'İlerlemen bu tarayıcıda kaydedilir. İstediğin zaman Ayarlar’dan değiştirebilirsin.'));
+    U.modal({
+      title: 'Keman Yolculuğu’na hoş geldin!', body: body, dismissable: false,
+      actions: [{
+        label: 'Yolculuğa başla', kind: 'primary', onClick: function () {
+          S.patch(function (s) {
+            s.profile.name = name.value.trim();
+            if (date.value) s.profile.examDate = date.value;
+            s.profile.dailyGoal = goal;
+            s.profile.experience = exp;
+            s.profile.startDate = U.today();
+            s.profile.onboarded = true;
+          });
+          A.ctx();
+          if (done) done();
+        }
+      }]
+    });
+  };
+
+  V.notFound = function () {
+    return h('div', { class: 'page' }, pageHead(null, 'Sayfa bulunamadı', 'Aradığın sayfa yok ya da adı değişmiş.'), h('a', { class: 'btn btn-primary', href: '#ana' }, 'Ana sayfaya dön'));
+  };
+  V.error = function (e) {
+    return h('div', { class: 'page' }, pageHead(null, 'Bir şeyler ters gitti', 'Sayfayı yenilemeyi dene. Sorun sürerse bu mesajı paylaş: ' + (e && e.message)), h('a', { class: 'btn btn-primary', href: '#ana' }, 'Ana sayfaya dön'));
+  };
+})();

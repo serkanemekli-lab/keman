@@ -1,0 +1,14 @@
+{
+  "name": "Keman Yolculuğu",
+  "short_name": "Keman",
+  "description": "Sıfırdan A2 düzeyine keman öğrenme uygulaması",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f3ef",
+  "theme_color": "#8f4314",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

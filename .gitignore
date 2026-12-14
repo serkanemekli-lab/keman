@@ -1,0 +1,10 @@
+# Yerel araçlar ve claude.ai önizleme dosyası
+.claude/
+claude-artifact.html
+
+# İşletim sistemi dosyaları
+.DS_Store
+Thumbs.db
+desktop.ini
+
+node_modules/
