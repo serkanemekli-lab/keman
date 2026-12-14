@@ -2,6 +2,8 @@
 
 Sıfırdan **A2** düzeyine keman öğrenmek için hazırlanmış, tarayıcıda çalışan bir çalışma uygulaması. Kurulum gerektirmez; Mac’te Safari ya da Chrome ile açılır. İlerleme otomatik kaydedilir.
 
+**Uygulamayı aç:** [serkanemekli-lab.github.io/keman-yolculugu](https://serkanemekli-lab.github.io/keman-yolculugu/)
+
 ## İçindekiler
 
 - **Yolculuk:** 8 ünitede 43 ders. Kemanı tanımaktan, nota ve ritim okumaya, birinci pozisyonda dört tele, gamlara, yay tekniklerine ve sınav hazırlığına kadar. Her derste dinlenebilen nota örnekleri ve kısa bir test var.
@@ -16,25 +18,19 @@ Sıfırdan **A2** düzeyine keman öğrenmek için hazırlanmış, tarayıcıda 
 
 ## Nasıl açılır?
 
-### 1. GitHub Pages ile (önerilen, ücretsiz)
+### 1. İnternet adresinden (önerilen)
 
-Uygulamayı internette sabit bir adrese koyar. Mikrofonlu özellikler (akort, Çal-Kontrol, kayıt) bu yolla sorunsuz çalışır.
+Uygulama GitHub Pages’te yayında: **https://serkanemekli-lab.github.io/keman-yolculugu/**
 
-1. [github.com](https://github.com) adresinde ücretsiz bir hesap aç ya da giriş yap.
-2. Sağ üstteki **+** düğmesinden **New repository**’yi seç. Ad olarak `keman-yolculugu` yaz, **Public** seç ve **Create repository**’ye bas.
-3. Açılan sayfada **uploading an existing file** bağlantısına tıkla.
-4. Bu klasördeki şunları sürükleyip bırak: `index.html`, `manifest.webmanifest`, `README.md`, `css`, `js` ve `assets` klasörleri. (`claude-artifact.html` ve `.claude` klasörü gerekmez.)
-5. Sayfanın altındaki **Commit changes**’e bas.
-6. **Settings → Pages** bölümüne git. “Build and deployment” altında **Source: Deploy from a branch**, **Branch: main** ve **/(root)** seç, **Save**’e bas.
-7. Bir iki dakika sonra uygulama şu adreste açılır: `https://KULLANICI-ADIN.github.io/keman-yolculugu/`
-
-Bu adresi Mac’te açtıktan sonra:
+Mikrofonlu özellikler (akort, Çal-Kontrol, kayıt) bu adreste sorunsuz çalışır. Adresi Mac’te açtıktan sonra:
 
 - **Safari:** üst menüden **Dosya → Dock’a Ekle**. Uygulama kendi penceresinde açılır ve verileri kalıcı olur.
 - **Chrome:** adres çubuğundaki “yükle” simgesiyle uygulama olarak yükleyebilirsin.
 - İlk kez akort aletini ya da Çal-Kontrol’ü açtığında tarayıcı mikrofon izni ister: **İzin ver**. İzin penceresi çıkmazsa Mac’te **Sistem Ayarları → Gizlilik ve Güvenlik → Mikrofon** bölümünde tarayıcıya izin verildiğini kontrol et.
 
-Güncelleme yapınca dosyaları aynı depoya yeniden yüklemen yeterli; ilerleme silinmez.
+Bu depoya yeni bir sürüm gönderildiğinde site bir iki dakika içinde kendiliğinden güncellenir. İlerleme tarayıcıda saklandığı için güncellemeyle silinmez.
+
+**Kendi kopyanı yayınlamak istersen:** depoyu **Fork** ile kendi hesabına kopyala. Sonra **Settings → Pages** bölümünde **Source: Deploy from a branch**, **Branch: main** ve **/(root)** seçip **Save**’e bas. Bir iki dakika sonra uygulama `https://KULLANICI-ADIN.github.io/keman-yolculugu/` adresinde açılır.
 
 ### 2. Dosyadan doğrudan
 
@@ -70,7 +66,7 @@ js/data/lessons.js       üniteler ve dersler
 js/data/pieces.js        parçalar (ABC notasyonu)
 js/data/plan.js          sınav planı ve beceri listesi
 js/views.js, js/app.js   sayfalar ve yönlendirme
-claude-artifact.html     claude.ai önizlemesi için giriş (GitHub için gerekmez)
+tools/serve.js           bilgisayarda denemek için küçük sunucu
 ```
 
 **Yeni parça eklemek:** `js/data/pieces.js` içindeki listeye bir nesne ekle. Notalar [ABC notasyonuyla](https://abcnotation.com/) yazılır; tırnak içindeki akor adları (`"D"`, `"A7"`) piyano eşliğini üretir ve ekranda gösterilmez. Örnek:
