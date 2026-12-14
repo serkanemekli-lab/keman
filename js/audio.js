@@ -21,9 +21,17 @@
     return buf;
   }
 
+  /** iPhone/iPad: Safari, yandaki sessiz düğmesi açıkken web seslerini kısar. Ses oturumu
+   *  “playback” olunca uygulamanın sesleri bir müzik çalar gibi her zaman duyulur; mikrofon
+   *  açıkken “play-and-record” gerekir. Bu ayarı bilmeyen tarayıcılar onu yok sayar. */
+  A.session = function (type) {
+    try { if (navigator.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type; } catch (e) { /* yok say */ }
+  };
+
   /** Ses bağlamını (gerekirse) kurar ve uyandırır. Bir tıklama içinde çağrılmalı. */
   A.ctx = function () {
     if (!ctx) {
+      A.session('playback');
       var AC = window.AudioContext || window.webkitAudioContext;
       ctx = new AC();
       master = ctx.createGain();

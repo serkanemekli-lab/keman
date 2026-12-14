@@ -4,6 +4,7 @@
   var KY = window.KY, U = KY.U, S = KY.store, M = KY.music, A = KY.audio;
   var h = U.h;
   var V = (KY.views = {});
+  var APP_VERSION = '1.1';
   function C() { return KY.content; }
 
   /* ---------- sayfa değişiminde temizlik ---------- */
@@ -53,7 +54,7 @@
       h('span', { class: 'pc-meta' }, tag(p.key + ' · ' + p.meter), levelDots(p.level), starsEl(ps.stars || 0)));
   };
 
-  /** Sınava hazırlık ölçüsü (0–100) */
+  /** Dört alanda ilerleme ölçüsü (0–100): sınav modunda “hazırlık”, keyif modunda “yol” */
   V.readiness = function () {
     var c = C(), st = S.get();
     function lessonPct(units) {
@@ -79,6 +80,10 @@
   }
 
   /* ---------- plan maddeleri ---------- */
+  /** Sınav planında “gün”, keyif programında “adım” denir */
+  function planWord() {
+    return S.isExam() ? { one: 'Gün', acc: 'Günü', all: 'Planın', list: 'Tüm plan' } : { one: 'Adım', acc: 'Adımı', all: 'Programın', list: 'Tüm program' };
+  }
   function planItemDone(n, idx, item) {
     var d = S.planDay(n);
     if (d.items[idx]) return true;
@@ -114,16 +119,16 @@
     function allDone() { return day.items.every(function (it, i) { return planItemDone(day.n, i, it); }); }
     function renderFoot() {
       U.clear(foot);
-      var d = S.planDay(day.n);
+      var d = S.planDay(day.n), W = planWord();
       if (d.done) {
-        foot.append(h('span', { class: 'chip chip-ok' }, U.icon('check'), 'Gün tamamlandı'),
+        foot.append(h('span', { class: 'chip chip-ok' }, U.icon('check'), W.one + ' tamamlandı'),
           h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onClick: function () { S.reopenPlanDay(day.n); renderFoot(); if (onDone) onDone(); } }, 'Yeniden aç'));
       } else {
         var ready = allDone();
         foot.append(h('button', {
           class: 'btn ' + (ready ? 'btn-primary' : 'btn-ghost') + ' btn-sm', type: 'button',
-          onClick: function () { S.completePlanDay(day.n); U.toast('Gün ' + day.n + ' tamamlandı. Harika!', 'good'); renderFoot(); if (onDone) onDone(); }
-        }, U.icon('check'), ready ? 'Günü tamamla' : 'Günü yine de tamamla'));
+          onClick: function () { S.completePlanDay(day.n); U.toast(W.one + ' ' + day.n + ' tamamlandı. Harika!', 'good'); renderFoot(); if (onDone) onDone(); }
+        }, U.icon('check'), ready ? W.acc + ' tamamla' : W.acc + ' yine de tamamla'));
         if (!ready) foot.append(h('span', { class: 'muted small' }, 'Maddeleri yaptıkça işaretle.'));
       }
     }
@@ -146,44 +151,27 @@
 
     var grid = h('div', { class: 'home-grid' });
 
-    /* geri sayım + dört tel hazırlık */
-    var days = U.daysUntil(P.examDate);
+    /* sınav modunda geri sayım, keyif modunda yolculuk özeti; ikisinde de dört tel */
     var r = V.readiness();
-    var bigTxt = days > 0 ? String(days) : days === 0 ? 'Bugün' : '✓';
-    var cd = h('section', { class: 'card countdown' },
-      h('div', { class: 'cd-top' },
-        h('div', null, h('p', { class: 'eyebrow' }, days > 0 ? 'Sınava kalan' : days === 0 ? 'Sınav günü' : 'Sınav tarihi geçti'),
-          h('div', { class: 'cd-num' }, h('span', { class: 'big' }, bigTxt), days > 0 ? h('span', null, 'gün') : null),
-          h('p', { class: 'muted small' }, U.fmtDayLong(P.examDate))),
-        ring(r.total, '%' + Math.round(r.total), 'hazır')),
-      h('div', { class: 'strings' },
-        stringRow('Sol', 'Teori', r.theory), stringRow('Re', 'Teknik', r.technique),
-        stringRow('La', 'Parçalar', r.rep), stringRow('Mi', 'Kulak ve okuma', r.ear)),
-      h('p', { class: 'muted small' }, 'Her tel bir alanı gösterir. Dersleri bitirdikçe, parçaları Çal-Kontrol ile çaldıkça ve araçlarla alıştırma yaptıkça teller dolar.'));
-    function stringRow(name, label, pct) {
-      return h('div', { class: 'string-row' },
-        h('span', { class: 'sr-name' }, name), h('span', { class: 'sr-label' }, label),
-        h('span', { class: 'sr-track' }, h('span', { class: 'sr-fill', style: { width: U.clamp(pct, 0, 100) + '%' } })),
-        h('span', { class: 'sr-pct' }, '%' + Math.round(pct)));
-    }
+    var cd = S.isExam() ? countdownCard(P, r) : journeyCard(r);
     grid.append(cd);
 
-    /* bugünün planı */
-    var n = S.currentPlanDay(c.plan.length), day = c.plan[n - 1];
+    /* bugünün planı (sınav) ya da bugünkü adım (keyif) */
     var planBox = h('section', { class: 'card today' });
     function renderPlan() {
       U.clear(planBox);
-      var cur = S.currentPlanDay(c.plan.length), dd = c.plan[cur - 1];
-      var allDoneDays = c.plan.every(function (x) { return S.planDay(x.n).done; });
+      var plan = S.plan(), W = planWord();
+      var cur = S.currentPlanDay(plan.length), dd = plan[cur - 1];
+      var allDoneDays = plan.every(function (x) { return S.planDay(x.n).done; });
       planBox.append(h('div', { class: 'card-head' },
-        h('div', null, h('p', { class: 'eyebrow' }, 'Bugünün planı · Gün ' + cur + ' / ' + c.plan.length), h('h2', { class: 'card-title' }, allDoneDays ? 'Planın tamamı bitti!' : dd.title)),
-        h('a', { class: 'btn btn-ghost btn-sm', href: '#plan' }, 'Tüm plan', U.icon('right'))));
-      if (allDoneDays) { planBox.append(h('p', null, 'Bütün günleri tamamladın. Şimdi sevdiğin parçaları çal ve keyfini çıkar!')); return; }
+        h('div', null, h('p', { class: 'eyebrow' }, (S.isExam() ? 'Bugünün planı' : 'Bugünkü adım') + ' · ' + W.one + ' ' + cur + ' / ' + plan.length),
+          h('h2', { class: 'card-title' }, allDoneDays ? W.all + ' tamamı bitti!' : dd.title)),
+        h('a', { class: 'btn btn-ghost btn-sm', href: '#plan' }, W.list, U.icon('right'))));
+      if (allDoneDays) { planBox.append(h('p', null, 'Hepsini tamamladın. Şimdi sevdiğin parçaları çal ve keyfini çıkar!')); return; }
       planBox.append(planDayBody(dd, renderPlan));
     }
     renderPlan();
     grid.append(planBox);
-    void day; void n;
 
     /* kaldığın yer */
     var nid = nextLessonId();
@@ -197,7 +185,7 @@
         cont.append(h('p', { class: 'muted small' }, 'Son açtığın: ', h('a', { href: '#ders-' + st.lastLesson }, c.lessons[st.lastLesson].title)));
       }
     } else {
-      cont.append(h('p', { class: 'eyebrow' }, 'Dersler'), h('h2', { class: 'card-title' }, 'Bütün dersleri bitirdin!'), h('p', null, 'Parçalarla ve deneme sınavıyla devam et.'), h('a', { class: 'btn btn-primary', href: '#parcalar' }, 'Parçalara git'));
+      cont.append(h('p', { class: 'eyebrow' }, 'Dersler'), h('h2', { class: 'card-title' }, 'Bütün dersleri bitirdin!'), h('p', null, S.isExam() ? 'Parçalarla ve deneme sınavıyla devam et.' : 'Parçalarla ve yeni hedeflerle devam et.'), h('a', { class: 'btn btn-primary', href: '#parcalar' }, 'Parçalara git'));
     }
     grid.append(cont);
 
@@ -217,6 +205,50 @@
     el.append(grid);
     return el;
   };
+
+  /* ---------- ana sayfa kartları ---------- */
+  function stringsEl(r) {
+    function row(name, label, pct) {
+      return h('div', { class: 'string-row' },
+        h('span', { class: 'sr-name' }, name), h('span', { class: 'sr-label' }, label),
+        h('span', { class: 'sr-track' }, h('span', { class: 'sr-fill', style: { width: U.clamp(pct, 0, 100) + '%' } })),
+        h('span', { class: 'sr-pct' }, '%' + Math.round(pct)));
+    }
+    return h('div', { class: 'strings' },
+      row('Sol', 'Teori', r.theory), row('Re', 'Teknik', r.technique),
+      row('La', 'Parçalar', r.rep), row('Mi', 'Kulak ve okuma', r.ear));
+  }
+  var STRINGS_NOTE = 'Her tel bir alanı gösterir. Dersleri bitirdikçe, parçaları Çal-Kontrol ile çaldıkça ve araçlarla alıştırma yaptıkça teller dolar.';
+
+  /** Sınava hazırlananlar için geri sayım */
+  function countdownCard(P, r) {
+    var has = !!P.examDate, days = has ? U.daysUntil(P.examDate) : null;
+    var eyebrow = !has ? 'Sınav tarihi' : days > 0 ? 'Sınava kalan' : days === 0 ? 'Sınav günü' : 'Sınav tarihi geçti';
+    var big = !has ? '?' : days > 0 ? String(days) : days === 0 ? 'Bugün' : '✓';
+    return h('section', { class: 'card countdown' },
+      h('div', { class: 'cd-top' },
+        h('div', null, h('p', { class: 'eyebrow' }, eyebrow),
+          h('div', { class: 'cd-num' }, h('span', { class: 'big' }, big), has && days > 0 ? h('span', null, 'gün') : null),
+          has ? h('p', { class: 'muted small' }, U.fmtDayLong(P.examDate)) : h('p', { class: 'small' }, h('a', { href: '#ayarlar' }, 'Sınav tarihini Ayarlar’dan gir'))),
+        ring(r.total, '%' + Math.round(r.total), 'hazır')),
+      stringsEl(r),
+      h('p', { class: 'muted small' }, STRINGS_NOTE));
+  }
+
+  /** Keyfi için öğrenenler için yolculuk özeti */
+  function journeyCard(r) {
+    var c = C(), done = S.lessonsDone(), streak = S.streak(), total = S.totalMinutes();
+    var sub = streak > 0 ? streak + ' günlük seri' + (total >= 1 ? ' · toplam ' + U.fmtMin(total) + ' pratik' : '')
+      : done > 0 ? 'Bugün kemanı eline almaya ne dersin?' : 'İlk adım bugün: kemanını tanıyarak başla.';
+    return h('section', { class: 'card countdown journey' },
+      h('div', { class: 'cd-top' },
+        h('div', null, h('p', { class: 'eyebrow' }, 'Yolculuğun'),
+          h('div', { class: 'cd-num' }, h('span', { class: 'big' }, String(done)), h('span', null, '/ ' + c.order.length + ' ders')),
+          h('p', { class: 'muted small' }, sub)),
+        ring(r.total, '%' + Math.round(r.total), 'yol')),
+      stringsEl(r),
+      h('p', { class: 'muted small' }, STRINGS_NOTE));
+  }
 
   function timerCard() {
     var P = S.get().profile;
@@ -357,7 +389,7 @@
       if (ls.done) {
         doneBox.classList.add('is-done');
         doneBox.append(h('div', { class: 'ld-text' }, U.icon('check', 'ld-icon'), h('div', null, h('strong', null, 'Bu dersi tamamladın.'), ls.quiz != null ? h('span', { class: 'muted small' }, ' En iyi test sonucun: %' + ls.quiz) : null)),
-          next ? h('a', { class: 'btn btn-primary', href: '#ders-' + next }, 'Sonraki ders', U.icon('right')) : h('a', { class: 'btn btn-primary', href: '#sinav' }, 'Deneme sınavına git'));
+          next ? h('a', { class: 'btn btn-primary', href: '#ders-' + next }, 'Sonraki ders', U.icon('right')) : h('a', { class: 'btn btn-primary', href: '#sinav' }, S.isExam() ? 'Deneme sınavına git' : 'Kendini dene'));
       } else {
         doneBox.classList.remove('is-done');
         var hasQuiz = L.quiz && L.quiz.length;
@@ -454,24 +486,32 @@
 
   /* =================== SINAV PLANI =================== */
   V.plan = function () {
-    var c = C(), P = S.get().profile;
-    var cur = S.currentPlanDay(c.plan.length);
-    var daysLeft = U.daysUntil(P.examDate);
-    var remaining = c.plan.filter(function (d) { return !S.planDay(d.n).done; }).length;
+    var plan = S.plan(), P = S.get().profile, exam = S.isExam();
+    var cur = S.currentPlanDay(plan.length);
+    var remaining = plan.filter(function (d) { return !S.planDay(d.n).done; }).length;
     var el = h('div', { class: 'page page-plan' });
-    el.append(pageHead('Yol haritası', 'Sınav planı', c.plan.length + ' günlük plan; her gün 30–45 dakika. Bir günü kaçırırsan dert etme, kaldığın yerden devam et.'));
     var note;
-    if (daysLeft < 0) note = 'Sınav tarihi geçti. Plan yine de bir tekrar rehberi olarak işine yarar; Ayarlar’dan yeni bir hedef tarih girebilirsin.';
-    else if (remaining <= daysLeft) note = 'Sınava ' + daysLeft + ' gün var, planda ' + remaining + ' gün kaldı. Tam zamanında gidiyorsun.';
-    else note = 'Sınava ' + daysLeft + ' gün var ama planda ' + remaining + ' gün kaldı. Bazı günlerde iki günü birleştir ya da “Esnek gün”ü atla.';
-    el.append(h('div', { class: 'card plan-status' }, U.icon('calendar'), h('p', null, note)));
+    if (exam) {
+      el.append(pageHead('Yol haritası', 'Sınav planı', plan.length + ' günlük plan; her gün 30–45 dakika. Bir günü kaçırırsan dert etme, kaldığın yerden devam et.'));
+      var daysLeft = P.examDate ? U.daysUntil(P.examDate) : null;
+      if (daysLeft == null) note = 'Sınav tarihini Ayarlar’dan girersen planın sınava yetişip yetişmediğini burada görürsün.';
+      else if (daysLeft < 0) note = 'Sınav tarihi geçti. Plan yine de bir tekrar rehberi olarak işine yarar; Ayarlar’dan yeni bir hedef tarih girebilirsin.';
+      else if (remaining <= daysLeft) note = 'Sınava ' + daysLeft + ' gün var, planda ' + remaining + ' gün kaldı. Tam zamanında gidiyorsun.';
+      else note = 'Sınava ' + daysLeft + ' gün var ama planda ' + remaining + ' gün kaldı. Bazı günlerde iki günü birleştir ya da “Esnek gün”ü atla.';
+    } else {
+      el.append(pageHead('Yol haritası', 'Program', plan.length + ' adımda sıfırdan ilk parçalarına. Her adım 30–45 dakika sürer; bir adımı bir günde bitiremezsen ertesi gün devam et. Acele yok.'));
+      note = remaining ? 'Bitirdiğin adımlar: ' + (plan.length - remaining) + ' / ' + plan.length + '. Kendi hızında ilerle; önemli olan kemanı sık sık eline almak.'
+        : 'Programın tamamını bitirdin, tebrikler! Şimdi Parçalar’dan kendine yeni hedefler seç.';
+    }
+    el.append(h('div', { class: 'card plan-status' }, U.icon(exam ? 'calendar' : 'route'), h('p', null, note)));
     var list = h('div', { class: 'plan-list' });
-    c.plan.forEach(function (d) {
+    plan.forEach(function (d) {
       var pd = S.planDay(d.n);
       var date = U.addDays(P.startDate || U.today(), d.n - 1);
       var det = h('details', { class: 'plan-day' + (pd.done ? ' done' : '') + (d.n === cur ? ' current' : '') });
       if (d.n === cur) det.open = true;
-      var status = pd.done ? h('span', { class: 'chip chip-ok' }, U.icon('check'), 'Tamam') : d.n === cur ? h('span', { class: 'chip chip-cur' }, 'Sıradaki') : h('span', { class: 'muted small' }, U.fmtDay(date));
+      var status = pd.done ? h('span', { class: 'chip chip-ok' }, U.icon('check'), 'Tamam') : d.n === cur ? h('span', { class: 'chip chip-cur' }, 'Sıradaki')
+        : exam ? h('span', { class: 'muted small' }, U.fmtDay(date)) : h('span');
       det.append(h('summary', null, h('span', { class: 'pd-num' }, String(d.n)), h('span', { class: 'pd-title' }, d.title), status));
       det.append(planDayBody(d, function () {
         var x = S.planDay(d.n);
@@ -500,9 +540,11 @@
     return out;
   }
   V.sinav = function () {
-    var st = S.get(), c = C();
+    var st = S.get(), c = C(), exam = S.isExam();
     var el = h('div', { class: 'page page-exam' });
-    el.append(pageHead('Kendini dene', 'Deneme sınavı', 'Teori ve kulak sorularıyla kendini sına, uygulama becerilerini değerlendir. Kursun istediklerini de buraya ekleyebilirsin.'));
+    el.append(exam
+      ? pageHead('Kendini dene', 'Deneme sınavı', 'Teori ve kulak sorularıyla kendini sına, uygulama becerilerini değerlendir. Kursun istediklerini de buraya ekleyebilirsin.')
+      : pageHead('Kendini sına', 'Kendini dene', 'Teori ve kulak sorularıyla bilgini sına, kemanla neler yapabildiğini işaretle. Puan yok, telaş yok: nerede olduğunu görmek için.'));
 
     /* teori denemesi */
     var result = h('div', { class: 'exam-result' });
@@ -534,15 +576,15 @@
       var vals = c.skills.map(function (sk) { return S.get().exam.self[sk.id] || 0; });
       var ready = vals.filter(function (v) { return v === 2; }).length, part = vals.filter(function (v) { return v === 1; }).length;
       U.clear(summary).append(bar((ready + part * 0.5) / vals.length * 100, 'ok'),
-        h('span', { class: 'small' }, ready + ' hazır · ' + part + ' kısmen · ' + (vals.length - ready - part) + ' henüz değil'));
+        h('span', { class: 'small' }, ready + (exam ? ' hazır' : ' tamam') + ' · ' + part + ' kısmen · ' + (vals.length - ready - part) + ' henüz değil'));
     }
-    skillsBox.append(h('h2', { class: 'card-title' }, 'Uygulama: öz değerlendirme'),
-      h('p', { class: 'muted' }, 'Kemanla yapman beklenenler. Dürüstçe işaretle; “Henüz değil” olanlar bu haftanın odağı olsun. Bir maddeye dokunursan ilgili derse ya da parçaya gidersin.'), summary);
+    skillsBox.append(h('h2', { class: 'card-title' }, exam ? 'Uygulama: öz değerlendirme' : 'Becerilerin'),
+      h('p', { class: 'muted' }, (exam ? 'Kemanla yapman beklenenler.' : 'Yolculuk boyunca kazanacağın beceriler.') + ' Dürüstçe işaretle; “Henüz değil” olanlar bu haftanın odağı olsun. Bir maddeye dokunursan ilgili derse ya da parçaya gidersin.'), summary);
     var sl = h('div', { class: 'skills' });
     c.skills.forEach(function (sk) {
       var v = st.exam.self[sk.id] || 0;
       var row = h('div', { class: 'skill-row', 'data-level': String(v) });
-      var seg = KY.tools.segmented([{ v: 0, l: 'Henüz değil' }, { v: 1, l: 'Kısmen' }, { v: 2, l: 'Hazırım' }], v, function (nv) { S.setSelf(sk.id, nv); row.dataset.level = String(nv); updSummary(); }, sk.text);
+      var seg = KY.tools.segmented([{ v: 0, l: 'Henüz değil' }, { v: 1, l: 'Kısmen' }, { v: 2, l: exam ? 'Hazırım' : 'Yapabiliyorum' }], v, function (nv) { S.setSelf(sk.id, nv); row.dataset.level = String(nv); updSummary(); }, sk.text);
       row.append(h('a', { class: 'skill-text', href: sk.link }, sk.text), seg);
       sl.append(row);
     });
@@ -571,7 +613,7 @@
     form.addEventListener('submit', function (e) { e.preventDefault(); var v = input.value.trim(); if (!v) return; S.addCustom(v); input.value = ''; renderCustom(); });
     customBox.append(h('h2', { class: 'card-title' }, 'Kursun istedikleri'), h('p', { class: 'muted' }, 'Kursun verdiği sınav programını madde madde ekle ve hazır oldukça işaretle.'), form, ul);
     renderCustom();
-    el.append(customBox);
+    if (exam) el.append(customBox);
 
     /* geçmiş */
     var hist = h('section', { class: 'card' });
@@ -586,7 +628,7 @@
     }
     renderHistory();
     el.append(hist);
-    el.append(h('p', null, h('a', { class: 'btn btn-ghost', href: '#ders-u8-sinavgunu' }, U.icon('book'), 'Sınav günü kontrol listesi')));
+    el.append(h('p', null, h('a', { class: 'btn btn-ghost', href: '#ders-u8-sinavgunu' }, U.icon('book'), exam ? 'Sınav günü kontrol listesi' : 'Konser günü kontrol listesi')));
     return el;
   };
 
@@ -594,7 +636,7 @@
   V.ilerleme = function () {
     var st = S.get(), c = C(), lv = S.level();
     var el = h('div', { class: 'page page-progress' });
-    el.append(pageHead('Gelişimin', 'İlerleme', 'Ne kadar yol aldığını gör. Verilerin bu tarayıcıda saklanır; ara sıra yedek al.'));
+    el.append(pageHead('Gelişimin', 'İlerleme', 'Ne kadar yol aldığını gör. Verilerin yalnızca bu cihazda saklanır; ara sıra yedek al.'));
     var week = 0;
     for (var i = 0; i < 7; i++) week += st.practice[U.addDays(U.today(), -i)] || 0;
     var stars = 0;
@@ -674,6 +716,44 @@
     return el;
   };
 
+  /** Ana ekrana / Dock’a eklenmiş uygulama olarak mı açık? */
+  function standalone() {
+    return !!((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone);
+  }
+  /** iPhone ya da iPad mi? (iPad kendini Mac gibi tanıtır; dokunmatik oluşundan anlaşılır) */
+  function iosDevice() {
+    var ua = navigator.userAgent || '';
+    return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  }
+  /** Mac’te, Safari sekmesinde mi açık? (Dock’a eklenmiş uygulama ya da telefon değil) */
+  function macSafariTab() {
+    var ua = navigator.userAgent || '';
+    return /Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox/.test(ua) && !('ontouchend' in document) && !iosDevice() && !standalone();
+  }
+  /** iPhone ya da iPad’de, ana ekrana eklenmemiş bir tarayıcı sekmesinde mi açık? */
+  function iosBrowserTab() { return iosDevice() && !standalone(); }
+
+  /** Başka cihazda “Panoya kopyala” ile alınmış yedeği yapıştırarak yükler */
+  function pasteImport() {
+    var ta = h('textarea', { class: 'paste-box', rows: '6', placeholder: 'Yedeği buraya yapıştır', 'aria-label': 'Yedek metni', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off' });
+    U.modal({
+      title: 'Yapıştırarak yükle',
+      body: h('div', null,
+        h('p', { class: 'muted small' }, 'Başka bir cihazda “Panoya kopyala” ile aldığın yedeği buraya yapıştır (kutuya basılı tut, “Yapıştır”). Bu cihazdaki şimdiki ilerlemenin yerine yedekteki geçer.'),
+        ta),
+      actions: [
+        { label: 'Vazgeç' },
+        {
+          label: 'Yükle', kind: 'primary', onClick: function () {
+            if (!ta.value.trim()) { U.toast('Önce yedeği kutuya yapıştır.', 'info'); return false; }
+            try { S.importJSON(ta.value.trim()); U.toast('Yedek yüklendi.', 'good'); }
+            catch (e) { U.toast(e.message || 'Yedek yüklenemedi.', 'warn', 5000); return false; }
+          }
+        }
+      ]
+    });
+  }
+
   /** Yedekleme kartı (İlerleme ve Ayarlar’da) */
   V.backupCard = function () {
     var st = S.get();
@@ -684,7 +764,7 @@
       if (!f) return;
       var rd = new FileReader();
       rd.onload = function () {
-        U.confirm('Yedekten yüklensin mi?', 'Bu bilgisayardaki şimdiki ilerlemenin yerine yedekteki ilerleme geçecek.', 'Yükle').then(function (ok) {
+        U.confirm('Yedekten yüklensin mi?', 'Bu cihazdaki şimdiki ilerlemenin yerine yedekteki ilerleme geçecek.', 'Yükle').then(function (ok) {
           if (!ok) return;
           try { S.importJSON(String(rd.result)); U.toast('Yedek yüklendi.', 'good'); }
           catch (e) { U.toast(e.message || 'Dosya okunamadı.', 'warn', 5000); }
@@ -695,7 +775,7 @@
     });
     var last = st.backupAt ? new Date(st.backupAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'hiç alınmadı';
     box.append(h('h2', { class: 'card-title' }, 'Yedekleme'),
-      h('p', null, 'İlerlemen bu tarayıcıda otomatik kaydedilir. Tarayıcı verileri silinirse kaybolmasın diye haftada bir yedek dosyası indir; başka bir bilgisayara geçerken de bu dosyayı yüklersin.'),
+      h('p', null, 'İlerlemen bu cihazda otomatik kaydedilir. Uygulamanın verileri silinirse kaybolmasın diye haftada bir yedek dosyası indir; başka bir cihaza geçerken de bu dosyayı yüklersin.'),
       h('p', { class: 'muted small' }, 'Son yedek: ' + last + (S.remoteStatus === 'on' ? ' · claude.ai hesabında da kaydediliyor' : '')),
       h('div', { class: 'row wrap' },
         h('button', {
@@ -711,11 +791,13 @@
         h('button', {
           class: 'btn btn-ghost', type: 'button', onClick: function () {
             var json = S.exportJSON();
-            U.copyText(json).then(function () { U.toast('Yedek panoya kopyalandı. Bir not dosyasına yapıştırıp sakla.', 'good', 4500); })
+            U.copyText(json).then(function () { U.toast('Yedek panoya kopyalandı. Başka bir cihazda “Yapıştırarak yükle” ile açabilir ya da bir nota yapıştırıp saklayabilirsin.', 'good', 6000); })
               .catch(function () { U.toast('Panoya kopyalanamadı.', 'warn'); });
           }
-        }, U.icon('copy'), 'Panoya kopyala')),
-      h('p', { class: 'muted small' }, 'İpucu (Mac): Safari’de, uzun süre girilmeyen sitelerin verilerini silebilir. Bunu önlemek için uygulamayı Safari’de açıkken “Dosya > Dock’a Ekle” ile uygulama gibi kur ya da Chrome kullan.'));
+        }, U.icon('copy'), 'Panoya kopyala'),
+        h('button', { class: 'btn btn-ghost', type: 'button', onClick: pasteImport }, U.icon('up'), 'Yapıştırarak yükle')),
+      iosBrowserTab() ? h('p', { class: 'muted small' }, 'İpucu (iPhone/iPad): Safari’de Paylaş düğmesine dokunup “Ana Ekrana Ekle”yi seç. Uygulama tam ekran açılır, internetsiz çalışır ve kayıtların daha güvende olur. Ana ekrandaki uygulamanın kayıtları Safari’dekinden ayrıdır: yedeğini ana ekrandaki uygulamada yükle. Ses gelmezse telefonun sessiz modunu kapat.') : null,
+      macSafariTab() ? h('p', { class: 'muted small' }, 'İpucu (Mac): Safari, uzun süre girilmeyen sitelerin verilerini silebilir. Bunu önlemek için uygulamayı Safari’de açıkken “Dosya > Dock’a Ekle” ile uygulama gibi kur ya da Chrome kullan.') : null);
     return box;
   };
 
@@ -729,11 +811,15 @@
     }
     var nameIn = h('input', { type: 'text', id: 'set-name', value: P.name || '', maxlength: '40', autocomplete: 'given-name' });
     nameIn.addEventListener('change', function () { S.patch(function (s) { s.profile.name = nameIn.value.trim(); }); });
-    var dateIn = h('input', { type: 'date', id: 'set-exam', value: P.examDate });
-    dateIn.addEventListener('change', function () { if (dateIn.value) S.patch(function (s) { s.profile.examDate = dateIn.value; }); });
+    var purposeSel = KY.tools.segmented([{ v: 'hobi', l: 'Keyfim için' }, { v: 'sinav', l: 'Sınava hazırlanıyorum' }], S.isExam() ? 'sinav' : 'hobi', function (v) {
+      S.patch(function (s) { s.profile.goal = v; });
+      KY.app.rebuild(); // menü adları ve bu sayfa yeni hedefe göre yeniden çizilir
+    }, 'Neden keman çalışıyorsun?');
+    var dateIn = h('input', { type: 'date', id: 'set-exam', value: P.examDate || '', min: U.today() });
+    dateIn.addEventListener('change', function () { S.patch(function (s) { s.profile.examDate = dateIn.value || ''; }); });
     var startIn = h('input', { type: 'date', id: 'set-start', value: P.startDate || U.today() });
     startIn.addEventListener('change', function () { if (startIn.value) S.patch(function (s) { s.profile.startDate = startIn.value; }); });
-    var goalSel = KY.tools.segmented([{ v: 20, l: '20 dk' }, { v: 30, l: '30 dk' }, { v: 45, l: '45 dk' }, { v: 60, l: '60 dk' }], P.dailyGoal || 30, function (v) { S.patch(function (s) { s.profile.dailyGoal = v; }); }, 'Günlük hedef');
+    var goalSel = KY.tools.segmented([{ v: 15, l: '15 dk' }, { v: 20, l: '20 dk' }, { v: 30, l: '30 dk' }, { v: 45, l: '45 dk' }, { v: 60, l: '60 dk' }], P.dailyGoal || 30, function (v) { S.patch(function (s) { s.profile.dailyGoal = v; }); }, 'Günlük hedef');
     var namingSel = KY.tools.segmented([{ v: 'solfej', l: 'Do Re Mi' }, { v: 'harf', l: 'C D E' }], P.naming || 'solfej', function (v) { S.patch(function (s) { s.profile.naming = v; }); }, 'Nota adları');
     var themeSel = KY.tools.segmented([{ v: 'system', l: 'Sistem' }, { v: 'light', l: 'Açık' }, { v: 'dark', l: 'Koyu' }], P.theme || 'system', function (v) { S.patch(function (s) { s.profile.theme = v; }); KY.app.applyTheme(); }, 'Görünüm');
     var a4Sel = KY.tools.segmented([{ v: 440, l: '440 Hz' }, { v: 441, l: '441 Hz' }, { v: 442, l: '442 Hz' }], P.a4 || 440, function (v) { S.patch(function (s) { s.profile.a4 = v; }); }, 'La frekansı');
@@ -744,19 +830,22 @@
     el.append(h('section', { class: 'card form' },
       h('h2', { class: 'card-title' }, 'Sen ve hedefin'),
       field('Adın', nameIn, 'Ana sayfada seni adınla karşılar.', 'set-name'),
-      field('Sınav tarihi', dateIn, 'Geri sayım ve plan bu tarihe göre hesaplanır.', 'set-exam'),
-      field('Plana başlama tarihi', startIn, 'Plan günlerinin önerilen tarihleri buradan başlar.', 'set-start'),
-      field('Günlük pratik hedefi', goalSel)));
+      field('Neden keman çalışıyorsun?', purposeSel, S.isExam()
+        ? 'Sınav modunda ana sayfada geri sayım, gün gün sınav planı ve deneme sınavı var.'
+        : 'Keyif modunda tarih yok: adım adım programla kendi hızında ilerlersin. Bir sınava ya da kursa hazırlanıyorsan “Sınava hazırlanıyorum”u seç.'),
+      S.isExam() ? field('Sınav tarihi', dateIn, 'Geri sayım ve plan bu tarihe göre hesaplanır.', 'set-exam') : null,
+      S.isExam() ? field('Plana başlama tarihi', startIn, 'Plan günlerinin önerilen tarihleri buradan başlar.', 'set-start') : null,
+      field('Günlük pratik hedefi', goalSel, 'Az ama her gün çalışmak, arada bir uzun çalışmaktan daha iyidir.')));
     el.append(h('section', { class: 'card form' },
       h('h2', { class: 'card-title' }, 'Ses ve nota'),
       field('Nota adları', namingSel, 'Dizek altındaki etiketler ve testler için.'),
       field('Ses düzeyi', vol, null, 'set-vol'),
-      field('Referans La frekansı', a4Sel, 'Kurslar genellikle 440 Hz kullanır.'),
+      field('Referans La frekansı', a4Sel, 'Genellikle 440 Hz kullanılır; emin değilsen değiştirme.'),
       field('Görünüm', themeSel)));
     el.append(V.backupCard());
     el.append(h('section', { class: 'card danger' },
       h('h2', { class: 'card-title' }, 'İlerlemeyi sıfırla'),
-      h('p', { class: 'muted' }, 'Bütün dersler, puanlar, pratik süreleri ve rozetler silinir (adın ve sınav tarihin kalır). Önce yedek almanı öneririm.'),
+      h('p', { class: 'muted' }, 'Bütün dersler, puanlar, pratik süreleri ve rozetler silinir (adın ve hedefin kalır). Önce yedek almanı öneririm.'),
       h('button', {
         class: 'btn btn-danger', type: 'button', onClick: function () {
           U.confirm('Her şey sıfırlansın mı?', 'Bu işlem geri alınamaz. Yedek almadıysan önce “Yedeği indir”i kullan.', 'Evet, sıfırla', true).then(function (ok) {
@@ -766,8 +855,11 @@
       }, U.icon('trash'), 'Sıfırla')));
     el.append(h('section', { class: 'card about' },
       h('h2', { class: 'card-title' }, 'Hakkında'),
-      h('p', null, 'Keman Yolculuğu, sıfırdan A2 düzeyine keman öğrenmek için hazırlanmış bir çalışma uygulamasıdır. Notalar abcjs kütüphanesiyle çizilir; sesler tarayıcıda üretilir, hiçbir ses kaydı dışarı gönderilmez.'),
-      h('p', { class: 'muted small' }, 'Sürüm 1.0 · Kayıtlar: ' + (S.localOk() ? 'bu tarayıcı' : 'tarayıcı belleği kullanılamıyor; yedek almayı unutma') + (S.remoteStatus === 'on' ? ' + claude.ai hesabı' : ''))));
+      h('p', null, 'Keman Yolculuğu, kemanı sıfırdan ve keyifle öğrenmek isteyenler için hazırlanmış ücretsiz bir çalışma uygulamasıdır. Reklam yok, üyelik yok.'),
+      h('p', null, 'Gizlilik: Mikrofon yalnızca akort aleti, Çal-Kontrol, kulak alıştırması ve kayıt sırasında kullanılır; ses cihazının içinde işlenir. İlerlemen ve kayıtların hiçbir yere gönderilmez. ',
+        h('a', { href: 'gizlilik.html', target: '_blank', rel: 'noopener' }, 'Gizlilik politikası')),
+      h('p', { class: 'muted small' }, 'Notalar abcjs (MIT lisansı) ile çizilir; yazı tipleri Inter ve Bricolage Grotesque (SIL Open Font License). Parçalar kamu malı eserlerdir; etüt ve alıştırmalar bu uygulama için yazıldı.'),
+      h('p', { class: 'muted small' }, 'Sürüm ' + APP_VERSION + ' · Kayıtlar: ' + (S.localOk() ? 'bu cihaz' : 'cihaz belleği kullanılamıyor; yedek almayı unutma') + (S.remoteStatus === 'on' ? ' + claude.ai hesabı' : ''))));
     return el;
   };
 
@@ -775,24 +867,32 @@
   V.onboarding = function (done) {
     var P = S.get().profile;
     var name = h('input', { type: 'text', id: 'ob-name', maxlength: '40', placeholder: 'Adın', autocomplete: 'given-name', value: P.name || '' });
-    var date = h('input', { type: 'date', id: 'ob-date', value: P.examDate || '2027-01-05' });
-    var goal = 30, exp = 'some';
-    var goalSel = KY.tools.segmented([{ v: 20, l: '20 dk' }, { v: 30, l: '30 dk' }, { v: 45, l: '45 dk' }], goal, function (v) { goal = v; }, 'Günlük hedef');
+    var date = h('input', { type: 'date', id: 'ob-date', value: P.examDate || '', min: U.today() });
+    var purpose = P.goal === 'sinav' ? 'sinav' : 'hobi', goal = 20, exp = 'none';
+    var dateField = h('div', { class: 'field', hidden: purpose !== 'sinav' },
+      h('label', { class: 'field-label', for: 'ob-date' }, 'Sınav tarihi'), date,
+      h('p', { class: 'muted small' }, 'Ana sayfada geri sayım ve gün gün bir sınav planı görürsün.'));
+    var purposeSel = KY.tools.segmented([{ v: 'hobi', l: 'Keyfim için öğreniyorum' }, { v: 'sinav', l: 'Bir sınava hazırlanıyorum' }], purpose, function (v) {
+      purpose = v; dateField.hidden = v !== 'sinav';
+    }, 'Neden keman?');
+    var goalSel = KY.tools.segmented([{ v: 15, l: '15 dk' }, { v: 20, l: '20 dk' }, { v: 30, l: '30 dk' }, { v: 45, l: '45 dk' }], goal, function (v) { goal = v; }, 'Günlük hedef');
     var expSel = KY.tools.segmented([{ v: 'none', l: 'Hiç çalmadım' }, { v: 'some', l: 'Biraz denedim' }, { v: 'past', l: 'Eskiden çalıyordum' }], exp, function (v) { exp = v; }, 'Deneyim');
     var body = h('div', { class: 'onboard' },
-      h('p', null, 'Bu uygulama seni adım adım, keyifle A2 düzeyine taşımak için var. Birkaç kısa soru:'),
+      h('p', null, 'Bu uygulama kemanı sıfırdan, adım adım ve keyifle öğrenmen için var. Birkaç kısa soru:'),
       h('div', { class: 'field' }, h('label', { class: 'field-label', for: 'ob-name' }, 'Sana nasıl hitap edeyim?'), name),
-      h('div', { class: 'field' }, h('label', { class: 'field-label', for: 'ob-date' }, 'Sınav tarihi'), date),
+      h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Neden keman?'), purposeSel),
+      dateField,
       h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Günde ne kadar çalışmak istersin?'), goalSel),
       h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Kemanla geçmişin'), expSel),
-      h('p', { class: 'muted small' }, 'İlerlemen bu tarayıcıda kaydedilir. İstediğin zaman Ayarlar’dan değiştirebilirsin.'));
+      h('p', { class: 'muted small' }, 'İlerlemen yalnızca bu cihazda kaydedilir; üyelik gerekmez. İstediğin zaman Ayarlar’dan değiştirebilirsin.'));
     U.modal({
       title: 'Keman Yolculuğu’na hoş geldin!', body: body, dismissable: false,
       actions: [{
         label: 'Yolculuğa başla', kind: 'primary', onClick: function () {
           S.patch(function (s) {
             s.profile.name = name.value.trim();
-            if (date.value) s.profile.examDate = date.value;
+            s.profile.goal = purpose;
+            if (purpose === 'sinav' && date.value) s.profile.examDate = date.value;
             s.profile.dailyGoal = goal;
             s.profile.experience = exp;
             s.profile.startDate = U.today();

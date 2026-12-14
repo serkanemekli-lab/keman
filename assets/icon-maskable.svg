@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Tam dolu arka plan; keman, simgeyi kırpan şekillerin güvenli alanında (ortadaki %80) kalır -->
+  <defs>
+    <linearGradient id="w" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d58a3c"/>
+      <stop offset="1" stop-color="#8e4516"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" fill="url(#w)"/>
+  <g transform="translate(32 32) scale(0.74) translate(-32 -31)" fill="none" stroke="#fff7ec" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 17C36.5 17 41.5 18.5 41.5 23.5C41.5 26.3 39.6 27.2 38.8 28.6C37.4 30.2 37.4 32.8 38.8 34.4C40 35.9 44.2 37.4 44.2 43.6C44.2 50.2 38.6 55 32 55C25.4 55 19.8 50.2 19.8 43.6C19.8 37.4 24 35.9 25.2 34.4C26.6 32.8 26.6 30.2 25.2 28.6C24.4 27.2 22.5 26.3 22.5 23.5C22.5 18.5 27.5 17 32 17Z"/>
+    <path d="M32 10.5V33"/>
+    <circle cx="32" cy="7.6" r="2.6"/>
+    <path d="M28.6 45h6.8" stroke-width="2.6"/>
+    <path d="M27.9 36.4c-1.2 1.6 1.2 3.4 0 5" stroke-width="2.2"/>
+    <path d="M36.1 36.4c1.2 1.6-1.2 3.4 0 5" stroke-width="2.2"/>
+  </g>
+</svg>

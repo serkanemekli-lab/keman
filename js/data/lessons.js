@@ -1,4 +1,4 @@
-/* Keman Yolculuğu — müfredat: 8 ünite, 43 ders (sıfırdan A2'ye) */
+/* Keman Yolculuğu — müfredat: 8 ünite, 43 ders (sıfırdan başlangıç seviyesinin sonuna) */
 (function () {
   'use strict';
   var KY = window.KY;
@@ -30,7 +30,7 @@
     { id: 'u5', n: 5, title: 'Müziğin Dili II', sub: 'Değiştiriciler, gam, donanım ve terimler', theory: true },
     { id: 'u6', n: 6, title: 'Dört Tel, İki Kalıp', sub: 'Mi ve Sol telleri, alçak 2, dördüncü parmak' },
     { id: 'u7', n: 7, title: 'Yay ve İfade', sub: 'Legato, staccato, nüans ve güzel ton' },
-    { id: 'u8', n: 8, title: 'Sınava Hazırlık', sub: 'Etüt, parça, deşifre, kulak ve sınav günü' }
+    { id: 'u8', n: 8, title: 'Bir Adım Öteye', sub: 'Etüt, parça çalışma, deşifre, kulak ve sahne' }
   ];
 
   var L = [];
@@ -38,11 +38,11 @@
   /* ================= ÜNİTE 1 · BAŞLARKEN ================= */
   L.push({
     id: 'u1-hosgeldin', unit: 'u1', title: 'Hoş geldin! Nasıl çalışacağız?', min: 10, cat: 'genel',
-    goals: ['Uygulamanın bölümlerini tanımak', 'A2 hedefinin neleri kapsadığını görmek', 'Günlük çalışma rutinini kurmak'],
+    goals: ['Uygulamanın bölümlerini tanımak', 'Yolculuğun sonunda neler yapabileceğini görmek', 'Günlük çalışma rutinini kurmak'],
     blocks: [
-      P('Merhaba! Bu uygulama, kemanı uzun süredir dolapta bekleyen biri için yazıldı. Sıfırdan başlayıp seviye sınavında beklenebilecek <b>A2</b> düzeyine adım adım ilerleyeceğiz. Amaç konser vermek değil: kemanı keyifle çalmak ve her gün biraz ilerlediğini hissetmek.'),
-      H('A2 ne demek?'),
-      P('Kemanda herkesin kullandığı tek bir “A2” tanımı yok; kurslar kendi seviye adlarını kullanıyor. Başlangıç seviyesindeki sınavlarda genellikle şunlara bakılır:'),
+      P('Merhaba! Bu uygulama, kemanı sıfırdan ya da uzun bir aradan sonra yeniden öğrenmek isteyenler için yazıldı. Hiç nota bilmesen de olur; her şeyi adım adım birlikte öğreneceğiz. Amaç konser vermek değil: kemanı keyifle çalmak ve her gün biraz ilerlediğini hissetmek.'),
+      H('Yolculuğun sonunda'),
+      P('Bu yolculuk, kursların başlangıç seviyesinde beklediği becerilere göre kuruldu. Sonunda şunları yapabiliyor olacaksın:'),
       LI([
         'Kemanı ve yayı doğru tutmak, rahat bir duruş',
         'Boş tellerde temiz, cızırtısız ses',
@@ -53,14 +53,14 @@
         'Temel teori: nota değerleri, ölçü, diyez-bemol, donanım, terimler',
         'Basit kulak soruları: hangi ses daha tiz, hangi boş tel çalıyor'
       ]),
-      TIP('Kursa sınavda tam olarak ne istendiğini sor. Bir liste verirlerse <b>Deneme Sınavı</b> sayfasındaki “Kursun istedikleri” bölümüne ekle; çalışmanı ona göre yönlendirirsin.', 'info'),
+      TIP('Bir kursun ya da okulun seviye sınavına hazırlanıyorsan <b>Ayarlar</b>’da “Sınava hazırlanıyorum”u seç: geri sayım, gün gün sınav planı ve deneme sınavı açılır. Kursa sınavda tam olarak ne istendiğini de sor; bir liste verirlerse “Kursun istedikleri” bölümüne ekle.', 'info'),
       H('Uygulamada neler var?'),
       LI([
         '<b>Yolculuk:</b> 8 ünitede 43 ders. Sırayla gitmen önerilir ama istediğin derse girebilirsin.',
         '<b>Parçalar:</b> boş tel parçalarından Menuet’e kadar ezgiler. Dinle, eşlikle çal ya da “Çal-Kontrol” ile mikrofon seni dinlesin.',
         '<b>Araçlar:</b> akort aleti, metronom, Nota Avı, parmak haritası, kulak eğitimi, ritim antrenörü, deşifre ve kayıt.',
-        '<b>Sınav Planı:</b> sınava kadar gün gün ne çalışacağın.',
-        '<b>İlerleme:</b> pratik süren, serin ve rozetlerin. Her şey bu bilgisayarda otomatik kaydedilir.'
+        '<b>Program:</b> her gün ne çalışacağın, adım adım. Sınava hazırlanıyorsan sınav tarihine göre gün gün bir plan.',
+        '<b>İlerleme:</b> pratik süren, serin ve rozetlerin. Her şey bu cihazda otomatik kaydedilir.'
       ]),
       H('Günlük rutin (30–45 dakika)'),
       STEPS([
@@ -73,9 +73,9 @@
       TIP('Her gün kısa çalışmak, haftada bir uzun çalışmaktan çok daha etkilidir. Beyin öğrendiklerini uykuda pekiştirir.', 'fun')
     ],
     quiz: [
-      mc('Hangi çalışma düzeni daha etkilidir?', ['Her gün 25 dakika', 'Haftada bir gün 3 saat', 'Sınavdan önceki gün 5 saat'], 0, 'Kısa ama her gün yapılan pratik, kas hafızasını en iyi geliştirir.'),
+      mc('Hangi çalışma düzeni daha etkilidir?', ['Her gün 25 dakika', 'Haftada bir gün 3 saat', 'Ayda bir kez bütün gün'], 0, 'Kısa ama her gün yapılan pratik, kas hafızasını en iyi geliştirir.'),
       tf('İlk günlerde parmak uçlarının biraz acıması normaldir.', true, 'Evet, birkaç günde alışır. Bilek ya da omuz ağrısı ise normal değildir; mola ver.'),
-      mc('Sınavda tam olarak ne isteneceğini öğrenmenin en iyi yolu hangisi?', ['Kursa sormak', 'Tahmin etmek', 'Rastgele bir listeye bakmak'], 0)
+      mc('Çalarken bileğinde ya da omzunda ağrı olursa ne yapmalısın?', ['Durup dinlenmek', 'Daha sıkı tutup devam etmek', 'Daha hızlı çalmak'], 0, 'Ağrı, bir yerde gereksiz gerginlik olduğunu gösterir. Dinlen, sonra duruşunu gözden geçir.')
     ]
   });
 
@@ -83,7 +83,7 @@
     id: 'u1-keman', unit: 'u1', title: 'Kemanı tanıyalım', min: 12, cat: 'keman',
     goals: ['Kemanın bölümlerinin adlarını ve görevlerini öğrenmek', 'Dört telin adlarını bilmek'],
     blocks: [
-      P('Kemanın her parçasının bir görevi var. Bunları bilmek hem sınavda işine yarar hem de kemanına iyi bakmanı sağlar. Numaralara dokunarak her parçayı incele.'),
+      P('Kemanın her parçasının bir görevi var. Bunları bilmek hem derslerde işine yarar hem de kemanına iyi bakmanı sağlar. Numaralara dokunarak her parçayı incele.'),
       WID('violinParts'),
       TIP('Kemanın içindeki küçük çubuğa Türkçede <b>ruh</b> denir (İtalyancada da <i>anima</i>, yani ruh). Kemanın sesini çok etkiler; yeri milimetrik ayarlanır.', 'fun'),
       H('Dört tel'),
@@ -490,7 +490,7 @@
         ['El şekli', 'Parmaklar yuvarlak; tırnağın hemen yanındaki yumuşak uçla basar. Bir top tutuyormuş gibi kavisli.'],
         ['Başparmak', 'Sapın yanında, gevşek; sapı sıkmaz. 1. parmağın karşısında ya da biraz gerisinde.'],
         ['Bilek ve dirsek', 'Bilek düz. Dirsek, kalın tellere geçerken kemanın altına doğru (sağa) biraz döner.'],
-        ['Birinci pozisyon', '1. parmak üst eşikten yaklaşık 3,6 cm uzaktadır. Bu el yerleşimine birinci pozisyon denir; A2 düzeyinde hep buradayız.']
+        ['Birinci pozisyon', '1. parmak üst eşikten yaklaşık 3,6 cm uzaktadır. Bu el yerleşimine birinci pozisyon denir; bu yolculuk boyunca hep buradayız.']
       ]),
       H('Parmak bantları'),
       P('Kemanda perde olmadığı için başlangıçta klavyeye ince bantlar yapıştırmak çok yardımcı olur. Bantları akort aletiyle kontrol ederek yerleştir.'),
@@ -648,7 +648,7 @@
         ['La majör', 'La Si Do♯ Re Mi Fa♯ Sol♯ La', 'Fa♯, Do♯, Sol♯']
       ]),
       H('Minöre kısa bir bakış'),
-      P('Minör gamlar daha hüzünlü bir renktedir. Örneğin La minör (doğal): La Si Do Re Mi Fa Sol La; formülü T – Y – T – T – Y – T – T. A2 düzeyinde ağırlık majör gamlardadır; minörü kulakla tanıman yeterli.'),
+      P('Minör gamlar daha hüzünlü bir renktedir. Örneğin La minör (doğal): La Si Do Re Mi Fa Sol La; formülü T – Y – T – T – Y – T – T. Bu yolculukta ağırlık majör gamlarda; minörü kulakla tanıman yeterli.'),
       TOOL('kulak', 'Kulak Eğitimi: majör / minör')
     ],
     quiz: [
@@ -809,7 +809,7 @@
       P('<b>Arpej</b>, bir akorun seslerinin sırayla çalınmasıdır: gamın 1., 3. ve 5. basamakları ve oktavı. Sol majör arpeji: Sol – Si – Re – Sol.'),
       PIECE('a-sol'),
       PIECE('a-re'),
-      TIP('Sınavlarda gam ve arpej genellikle önce ayrı yaylarla, sonra bağlı istenir. İkisini de yavaş ve temiz çal; hızdan önce entonasyon gelir.')
+      TIP('Gam ve arpej önce ayrı yaylarla, sonra bağlı çalışılır; seviye sınavlarında da genellikle bu sırayla istenir. İkisini de yavaş ve temiz çal; hızdan önce entonasyon gelir.')
     ],
     quiz: [
       mc('Arpej nedir?', ['Bir akorun seslerinin sırayla çalınması', 'Bir gamın tersten çalınması', 'Bir yay tekniği'], 0),
@@ -933,18 +933,18 @@
     id: 'u8-etutler', unit: 'u8', title: 'Etütler', min: 25, cat: 'teknik',
     goals: ['Bir etüdü temiz ve akıcı çalmak'],
     blocks: [
-      P('<b>Etüt</b>, belli bir tekniği geliştirmek için yazılmış kısa parçadır. Sınavlarda genellikle bir etüt istenir. Aşağıdaki etütler A2 düzeyi için yazıldı; her biri bir beceriye odaklanır.'),
+      P('<b>Etüt</b>, belli bir tekniği geliştirmek için yazılmış kısa parçadır. Seviye sınavlarında da genellikle bir etüt istenir. Aşağıdaki etütler bu yolculuk için yazıldı; her biri bir beceriye odaklanır.'),
       PIECE('e-re'), PIECE('e-la'), PIECE('e-gecis'), PIECE('e-bagli'), PIECE('e-alcak2'), PIECE('e-dorttel'), PIECE('e-staccato'),
-      TIP('Her gün bir etüt seç. Önce %70 tempoda Çal-Kontrol ile, sonra eşlikle tam tempoda çal. Sınav için içlerinden birini seçip özellikle hazırla.')
+      TIP('Her gün bir etüt seç. Önce %70 tempoda Çal-Kontrol ile, sonra eşlikle tam tempoda çal. Bir sınava hazırlanıyorsan içlerinden birini seçip özellikle hazırla.')
     ],
     quiz: []
   });
 
   L.push({
     id: 'u8-calismayontemi', unit: 'u8', title: 'Parça çalışma yöntemi', min: 20, cat: 'genel',
-    goals: ['Bir parçayı adım adım sınava hazırlamak', 'Hedef parça Menuet’e başlamak'],
+    goals: ['Bir parçayı adım adım çalınır hale getirmek', 'Hedef parça Menuet’e başlamak'],
     blocks: [
-      P('Bir parçayı sınava hazırlamak, onu bir kez baştan sona çalabilmekten fazlasıdır. İşte etkili bir yöntem:'),
+      P('Bir parçayı gerçekten çalabilmek, onu bir kez baştan sona çalabilmekten fazlasıdır. İşte etkili bir yöntem:'),
       STEPS([
         ['Dinle', 'Parçayı birkaç kez dinle; ezgiyi içinden söyleyebilecek hale gel.'],
         ['Oku', 'Donanıma, ölçü sayısına, tempo ve nüans işaretlerine bak. Ritmi bona ile oku.'],
@@ -953,13 +953,13 @@
         ['Tempoyu artır', 'Temiz çaldıkça %5’er artır. Hata artarsa bir adım geri git.'],
         ['Birleştir', 'Bölümleri birleştir; eşlikle ve metronomla çal.'],
         ['Kaydet', 'Kendini kaydet ve dinle: ses, ritim, entonasyon.'],
-        ['Ezberle', 'Bazı seviye sınavlarında parçaları ezberden çalman istenebilir. Önce küçük bölümleri ezberle.']
+        ['Ezberle', 'Ezberden çalmak müziğe odaklanmanı sağlar; bazı seviye sınavlarında da istenir. Önce küçük bölümleri ezberle.']
       ]),
       H('Hedef parça: Menuet'),
-      P('J. S. Bach’ın Anna Magdalena Defteri’ndeki Sol majör Menuet (bugün Christian Petzold’a atfediliyor), dünyanın her yerinde öğrencilerin sevdiği bir parça. A bölümü A2 düzeyi için güzel bir hedef: iki parmak kalıbını, üç teli (Re, La, Mi) ve temiz ritmi bir arada ister.'),
+      P('J. S. Bach’ın Anna Magdalena Defteri’ndeki Sol majör Menuet (bugün Christian Petzold’a atfediliyor), dünyanın her yerinde öğrencilerin sevdiği bir parça. A bölümü bu yolculuğun büyük hedefi: iki parmak kalıbını, üç teli (Re, La, Mi) ve temiz ritmi bir arada ister.'),
       PIECE('p-menuet-a'),
       PIECE('p-menuet'),
-      TIP('Menuet’i günde 10 dakika, bölüm bölüm çalış. Sınav gününe kadar A bölümünü rahat çalabilirsen harika bir sonuç!')
+      TIP('Menuet’i günde 10 dakika, bölüm bölüm çalış. A bölümünü rahatça çalabildiğin gün kendini kutla: bu harika bir sonuç!')
     ],
     quiz: [
       mc('Yeni bir parçada tempoyu nasıl artırmalısın?', ['Temiz çaldıkça küçük adımlarla', 'Hemen hedef tempoda başlayarak', 'Hiç metronom kullanmadan'], 0),
@@ -971,7 +971,7 @@
     id: 'u8-desifre', unit: 'u8', title: 'Deşifre (ilk görüşte çalma)', min: 15, cat: 'genel',
     goals: ['Deşifreye hazırlık adımlarını uygulamak', 'Hata yapınca durmadan devam etmek'],
     blocks: [
-      P('<b>Deşifre</b>, daha önce görmediğin bir ezgiyi ilk kez okuyup çalmaktır. Sınavlarda kısa ve kolay bir deşifre istenebilir. Önemli olan kusursuzluk değil, akıcılıktır.'),
+      P('<b>Deşifre</b>, daha önce görmediğin bir ezgiyi ilk kez okuyup çalmaktır. Her gün kısa bir deşifre, nota okumanı çok hızlandırır; seviye sınavlarında da istenebilir. Önemli olan kusursuzluk değil, akıcılıktır.'),
       H('Çalmadan önce 30 saniye'),
       LI(['Donanım: hangi ton, hangi notalar diyezli?', 'Ölçü sayısı ve tempo terimi', 'En yüksek ve en alçak nota: hangi teller kullanılacak?', 'Zor ritimler: noktalı nota, sekizlik, sus var mı?', 'Parmak kalıbı: “1 – 23” mü, “12 – 3” mü?']),
       H('Çalarken'),
@@ -986,9 +986,9 @@
 
   L.push({
     id: 'u8-kulak', unit: 'u8', title: 'Kulak eğitimi', min: 15, cat: 'kulak',
-    goals: ['Sınavdaki kulak sorularına hazırlanmak'],
+    goals: ['Sesleri, aralıkları ve ritmi kulakla tanımak'],
     blocks: [
-      P('Sınavlarda kulak soruları genellikle şöyledir: duyulan sesi ya da boş teli bulmak, iki sesten hangisinin daha tiz olduğunu söylemek, kısa bir ezgiyi tekrar etmek (söyleyerek ya da çalarak) ve el çırparak bir ritmi tekrarlamak.'),
+      P('İyi bir kulak, temiz çalmanın temelidir. Kulak eğitimi şu becerilerle başlar (seviye sınavlarındaki kulak soruları da genellikle bunlardır): duyulan sesi ya da boş teli bulmak, iki sesten hangisinin daha tiz olduğunu söylemek, kısa bir ezgiyi tekrar etmek (söyleyerek ya da çalarak) ve el çırparak bir ritmi tekrarlamak.'),
       LI(['<b>Boş teller:</b> hangi tel çalıyor?', '<b>Tiz mi, pes mi:</b> ikinci ses birinciye göre nasıl?', '<b>Aralıklar:</b> iki ses arası ne kadar?', '<b>Duyduğunu çal:</b> kısa bir ezgiyi kemanla tekrarla (mikrofon seni dinler).']),
       TOOL('kulak', 'Kulak Eğitimi'),
       TOOL('ritim', 'Ritim Antrenörü'),
@@ -998,22 +998,22 @@
   });
 
   L.push({
-    id: 'u8-sinavgunu', unit: 'u8', title: 'Sınav günü', min: 10, cat: 'genel',
-    goals: ['Sınav gününe hazır olmak'],
+    id: 'u8-sinavgunu', unit: 'u8', title: 'Sınav ya da konser günü', min: 10, cat: 'genel',
+    goals: ['Birinin önünde çalacağın güne hazır olmak'],
     blocks: [
-      P('Hazırlığın bitti; şimdi sınav günü için bir kontrol listesi.'),
+      P('Bir sınava, bir derse ya da sevdiklerine küçük bir konsere çıkacaksın. O gün için bir kontrol listesi:'),
       CHECK([
-        'Kemanı evden çıkmadan ve sınavdan hemen önce akort ettim',
+        'Kemanı evden çıkmadan ve çalmadan hemen önce akort ettim',
         'Yayı gerdim ve reçine sürdüm',
         'Omuzluk, reçine, yedek Mi teli ve bez çantada',
-        'Sınav programımı (gam, etüt, parça) bir kağıda yazdım',
-        'Sınavdan önce 10 dakika ısındım: boş teller ve bir gam',
+        'Çalacağım programı (gam, etüt, parça) bir kağıda yazdım',
+        'Çalmadan önce 10 dakika ısındım: boş teller ve bir gam',
         'Ellerimi ısıttım (soğuk eller yavaş çalışır)'
       ]),
-      H('Jürinin karşısında'),
-      LI(['Kendini ve çalacağın programı kısaca söyle.', 'Başlamadan derin bir nefes al, tempoyu içinden say.', 'Hata yaparsan durma; müziği devam ettir. Jüri hatadan çok nasıl toparladığına bakar.', 'Gülümse: buraya kendi isteğinle, keyif için geldin!']),
-      TIP('Heyecanlanmak normal, hatta iyi bir işaret: önemsediğini gösterir. Son hafta her gün programını “sanki sınavdaymış gibi” bir kez baştan sona, durmadan çal ve kaydet.', 'fun'),
-      LINK('sinav', 'Deneme sınavına git')
+      H('Dinleyenlerin karşısında'),
+      LI(['Kendini ve çalacağın programı kısaca söyle.', 'Başlamadan derin bir nefes al, tempoyu içinden say.', 'Hata yaparsan durma; müziği devam ettir. Dinleyen (jüri de olsa) hatadan çok nasıl toparladığına bakar.', 'Gülümse: buraya kendi isteğinle, keyif için geldin!']),
+      TIP('Heyecanlanmak normal, hatta iyi bir işaret: önemsediğini gösterir. Son hafta her gün programını “sanki sahnedeymiş gibi” bir kez baştan sona, durmadan çal ve kaydet.', 'fun'),
+      LINK('sinav', 'Kendini dene: teori ve kulak denemesi')
     ],
     quiz: []
   });

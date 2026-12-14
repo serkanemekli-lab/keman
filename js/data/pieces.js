@@ -8,7 +8,7 @@
     { id: 'bos', title: 'Boş tellerle', sub: 'Sol el yok; yay ve ritim' },
     { id: 'ilk', title: 'İlk şarkılar', sub: 'Re ve La tellerinde “1 – 23” kalıbı' },
     { id: 'dort', title: 'Dört telde', sub: 'Mi ve Sol telleri, alçak 2, bağlı yay' },
-    { id: 'hedef', title: 'A2 hedef parçaları', sub: 'Sınava hazırlık için' },
+    { id: 'hedef', title: 'Hedef parçalar', sub: 'Yolculuğun büyük hedefleri' },
     { id: 'gam', title: 'Gamlar ve arpejler', sub: 'Her gün birkaç dakika' },
     { id: 'etut', title: 'Etütler', sub: 'Her biri bir tekniğe odaklanır' }
   ];
@@ -125,13 +125,13 @@
     /* ---------------- hedef parçalar ---------------- */
     {
       id: 'p-menuet-a', group: 'hedef', level: 4, title: 'Menuet — A bölümü', sub: 'J. S. Bach’ın Anna Magdalena Defteri’nden (C. Petzold)', key: 'Sol majör', meter: '3/4', lesson: 'u8-calismayontemi',
-      desc: 'A2 düzeyi için hedef parçamız. 16 ölçü; iki parmak kalıbı, üç tel (Re, La, Mi) ve 3/4 dans hissi. Bölüm bölüm çalış: önce 1–4, sonra 5–8 ölçüler.',
+      desc: 'Yolculuğun hedef parçası. 16 ölçü; iki parmak kalıbı, üç tel (Re, La, Mi) ve 3/4 dans hissi. Bölüm bölüm çalış: önce 1–4, sonra 5–8 ölçüler.',
       tips: ['Mi telindeki Sol (4. ölçü) alçak 2 ile çalınır.', 'Her ölçünün ilk vuruşu biraz daha ağır: bu bir dans!', 'Önce %60 tempoda Çal-Kontrol, sonra eşlikle.'],
       abc: 'X:1\nM:3/4\nL:1/8\nQ:1/4=96\nK:G\n"G"d2 GA Bc | "G"d2 G2 G2 | "C"e2 cd ef | "G"g2 G2 G2 | "C"c2 dc BA | "G"B2 cB AG | "D"F2 GA BG | "D"A6 |\n"G"d2 GA Bc | "G"d2 G2 G2 | "C"e2 cd ef | "G"g2 G2 G2 | "C"c2 dc BA | "G"B2 cB AG | "D"A2 BA GF | "G"G6 |]'
     },
     {
       id: 'p-menuet', group: 'hedef', level: 5, title: 'Menuet — tamamı', sub: 'J. S. Bach’ın Anna Magdalena Defteri’nden (C. Petzold)', key: 'Sol majör', meter: '3/4', lesson: 'u8-calismayontemi',
-      desc: 'A bölümünü rahat çalınca B bölümüne geç. B bölümünde Mi telinde 4. parmak (Si), La telinde yüksek 2 (Do♯) var. Sınavdan sonra da keyifle çalışabileceğin bir hedef.',
+      desc: 'A bölümünü rahat çalınca B bölümüne geç. B bölümünde Mi telinde 4. parmak (Si), La telinde yüksek 2 (Do♯) var. A bölümünden sonra keyifle çalışabileceğin bir sonraki hedef.',
       tips: ['B bölümündeki Do♯’ler yüksek 2, A bölümündeki Do’lar alçak 2.', 'Tekrar işaretlerine dikkat: her bölüm iki kez çalınır.'],
       abc: 'X:1\nM:3/4\nL:1/8\nQ:1/4=100\nK:G\n|: "G"d2 GA Bc | "G"d2 G2 G2 | "C"e2 cd ef | "G"g2 G2 G2 | "C"c2 dc BA | "G"B2 cB AG | "D"F2 GA BG | "D"A6 |\n"G"d2 GA Bc | "G"d2 G2 G2 | "C"e2 cd ef | "G"g2 G2 G2 | "C"c2 dc BA | "G"B2 cB AG | "D"A2 BA GF | "G"G6 :|\n|: "G"b2 ga bg | "D"a2 de fd | "G"g2 ef gd | "A"^c2 B^c A2 | "A"AB ^cd ef | "D"g2 f2 e2 | "A"f2 A2 ^c2 | "D"d6 |\n"G"d2 GF G2 | "C"e2 GF G2 | "G"d2 c2 B2 | "D"AG FG A2 | "G"DE FG AB | "C"c2 B2 A2 | "D"Bd G2 F2 | "G"G6 :|'
     },
@@ -239,6 +239,6 @@
 
   C.pieceById = {};
   C.pieces.forEach(function (p) { C.pieceById[p.id] = p; });
-  /** Sınava hazırlıkta önemli parçalar (hazırlık ölçüsünde kullanılır) */
+  /** Yolculuğun temel parçaları (ana sayfadaki ilerleme ölçüsünde kullanılır) */
   C.corePieces = ['s-re', 's-la', 's-sol1', 's-sol2', 'a-sol', 'e-gecis', 'e-bagli', 'p-nese', 'p-jingle', 'p-grace', 'p-menuet-a'];
 })();

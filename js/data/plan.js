@@ -1,4 +1,4 @@
-/* Keman Yolculuğu — sınav planı (23 gün) ve uygulama becerileri listesi */
+/* Keman Yolculuğu — çalışma programları (keyif için 22 adım, sınav için 23 gün) ve beceri listesi */
 (function () {
   'use strict';
   var KY = window.KY;
@@ -10,7 +10,8 @@
   function task(text, min) { return { type: 'task', text: text, min: min }; }
   function link(to, text) { return { type: 'link', to: to, text: text }; }
 
-  C.plan = [
+  /* İlk 19 gün iki yolda da aynı: sıfırdan Menuet’e kadar adım adım. */
+  var common = [
     { n: 1, title: 'Tanışma', focus: 'Kemanını ve yayını tanı, uygulamayı keşfet.', items: [
       les('u1-hosgeldin'), les('u1-keman'), les('u1-yay'), les('u1-bakim'),
       task('Kemanı çantadan çıkar, yayı ger ve reçine sür', 5)] },
@@ -52,7 +53,23 @@
     { n: 18, title: 'İfade ve ton', focus: 'Nüanslar, güzel ses, aralıklar.', items: [
       les('u7-nuans'), les('u7-ton'), pc('p-kanon'), les('u5-araliklar')] },
     { n: 19, title: 'Hedef parça: Menuet', focus: 'Parça çalışma yöntemi ve deşifre.', items: [
-      les('u8-calismayontemi'), pc('p-menuet-a', 'Menuet: ilk 8 ölçü, yavaş tempoda'), les('u8-desifre'), tool('desifre', 'Deşifre: bir ezgi', 5)] },
+      les('u8-calismayontemi'), pc('p-menuet-a', 'Menuet: ilk 8 ölçü, yavaş tempoda'), les('u8-desifre'), tool('desifre', 'Deşifre: bir ezgi', 5)] }
+  ];
+
+  /* Keyfi için öğrenen: tarih yok, kendi hızında; sonu küçük bir ev konseri. */
+  var hobby = [
+    { n: 20, title: 'Kulak ve Menuet', focus: 'Kulak eğitimi ve Menuet’in A bölümünün tamamı.', items: [
+      les('u8-kulak'), pc('p-menuet-a', 'Menuet A bölümünün tamamı'), pc('p-mozart'), tool('ritim', 'Ritim Antrenörü: bir tur', 5)] },
+    { n: 21, title: 'Küçük konser', focus: 'Sevdiklerine çal, kendini dinle.', items: [
+      les('u8-sinavgunu'), tool('kayit', 'Sevdiğin iki parçayı baştan sona, durmadan kaydet', 15),
+      task('Bir yakınına iki parça çal: küçük bir ev konseri', 10), link('sinav', 'Kendini dene: teori ve kulak denemesi')] },
+    { n: 22, title: 'Sırada ne var?', focus: 'Kendine yeni bir hedef seç ve keyifle devam et.', items: [
+      pc('p-menuet', 'Menuet’in tamamı: B bölümüne başla'), pc('p-kanon'), tool('desifre', 'Deşifre: yeni bir ezgi', 5),
+      task('Parçalar sayfasından kendine yeni bir hedef parça seç', 5)] }
+  ];
+
+  /* Sınava hazırlanan: son günler deneme, prova ve sınav arifesi. */
+  var exam = [
     { n: 20, title: 'Kulak ve deneme', focus: 'Kulak eğitimi, Menuet A bölümünün tamamı, ilk deneme sınavı.', items: [
       les('u8-kulak'), pc('p-menuet-a', 'Menuet A bölümünün tamamı'), pc('p-mozart'), link('sinav', 'Deneme sınavı (teori ve kulak)')] },
     { n: 21, title: 'Prova günü', focus: 'Sınav gibi bir gün.', items: [
@@ -64,6 +81,9 @@
       task('Yalnızca 20 dakika: akort, boş teller, gamlar ve parçalar birer kez', 20),
       task('Çantanı hazırla (Sınav Günü listesi)', 5), task('Erken uyu!', 0)] }
   ];
+
+  C.plans = { hobi: common.concat(hobby), sinav: common.concat(exam) };
+  C.plan = C.plans.sinav; // eski adı kullanan yerler için
 
   /** Sınav öz değerlendirme listesi (uygulama becerileri) */
   C.skills = [

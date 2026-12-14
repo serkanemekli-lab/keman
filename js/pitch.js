@@ -31,6 +31,7 @@
     if (starting) return starting;
     if (!P.supported()) return Promise.reject(makeError('unsupported'));
     var ctx = KY.audio.ctx();
+    KY.audio.session('play-and-record');
     starting = navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
     }).then(function (s) {
@@ -46,6 +47,7 @@
       return true;
     }).catch(function (e) {
       starting = null;
+      KY.audio.session('playback');
       throw makeError(e && e.name);
     });
     return starting;
@@ -55,7 +57,7 @@
     cancelAnimationFrame(raf); raf = 0;
     if (src) { try { src.disconnect(); } catch (e) { /* yok say */ } }
     src = null; analyser = null;
-    if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+    if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); KY.audio.session('playback'); }
     stream = null;
   };
   function maybeStop() { if (!subs.size && holds <= 0) P.stop(); }

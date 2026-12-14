@@ -15,9 +15,21 @@
     { id: 'ilerleme', label: 'İlerleme', short: 'İlerleme', icon: 'chart' },
     { id: 'ayarlar', label: 'Ayarlar', short: 'Ayarlar', icon: 'gear' }
   ];
+  /* Keyif modunda “Sınav planı” yerine “Program”, “Deneme sınavı” yerine “Kendini dene” */
+  var HOBBY_NAV = {
+    plan: { label: 'Program', short: 'Program', icon: 'route' },
+    sinav: { label: 'Kendini dene', short: 'Dene', icon: 'exam' }
+  };
+  function navItems() {
+    if (S.isExam()) return NAV;
+    return NAV.map(function (n) { var o = HOBBY_NAV[n.id]; return o ? { id: n.id, label: o.label, short: o.short, icon: o.icon } : n; });
+  }
   var TABS = ['ana', 'yolculuk', 'parcalar', 'araclar'];
   var SECTION_OF = { ders: 'yolculuk', parca: 'parcalar', arac: 'araclar' };
-  var TITLES = { ana: 'Ana sayfa', yolculuk: 'Yolculuk', parcalar: 'Parçalar', araclar: 'Araçlar', plan: 'Sınav planı', sinav: 'Deneme sınavı', ilerleme: 'İlerleme', ayarlar: 'Ayarlar' };
+  function titleOf(sec) {
+    var n = navItems().find(function (x) { return x.id === sec; });
+    return n ? n.label : '';
+  }
 
   function parse() {
     var hash = (location.hash || '').replace(/^#/, '');
@@ -37,6 +49,8 @@
   var navLinks = {}, tabLinks = {}, timerPill, xpBox, viewEl, moreSheet;
   function buildShell() {
     var root = U.$('#app');
+    var NAV = navItems();
+    navLinks = {}; tabLinks = {};
     U.clear(root);
     var brand = h('a', { class: 'brand', href: '#ana', 'aria-label': 'Keman Yolculuğu ana sayfa' },
       h('span', { class: 'brand-mark' }, U.icon('violin')),
@@ -118,7 +132,7 @@
     Object.keys(navLinks).forEach(function (k) { if (navLinks[k].setAttribute) { if (k === sec) navLinks[k].setAttribute('aria-current', 'page'); else navLinks[k].removeAttribute('aria-current'); } });
     Object.keys(tabLinks).forEach(function (k) { if (k !== '__more') { if (k === sec) tabLinks[k].setAttribute('aria-current', 'page'); else tabLinks[k].removeAttribute('aria-current'); } });
     if (tabLinks.__more) tabLinks.__more.classList.toggle('active', TABS.indexOf(sec) < 0);
-    var t = TITLES[sec] || '';
+    var t = titleOf(sec);
     if (r.page === 'ders' && KY.content.lessons[r.arg]) t = KY.content.lessons[r.arg].title;
     if (r.page === 'parca' && KY.content.pieceById[r.arg]) t = KY.content.pieceById[r.arg].title;
     if (r.page === 'arac') { var tl = KY.tools.list.find(function (x) { return x.id === r.arg; }); if (tl) t = tl.name; }
@@ -126,6 +140,22 @@
     window.scrollTo(0, 0);
   }
   APP.render = render;
+  /** Hedef değişince menü adları da değişir: kabuğu baştan kurup sayfayı yeniden çizer */
+  APP.rebuild = function () { buildShell(); render(); };
+
+  /* ---------- çevrimdışı çalışma ---------- */
+  function registerSW() {
+    if (!('serviceWorker' in navigator)) return;
+    var secure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    // claude.ai önizlemesinde ya da bir çerçevenin içinde çalışırken kurma
+    if (!secure || window.top !== window.self || window.claude) return;
+    var hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('Çevrimdışı mod kurulamadı:', e); });
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (hadController) U.toast('Uygulamanın yeni sürümü indirildi. Bir sonraki açılışta kullanılacak.', 'info', 5000);
+      hadController = true;
+    });
+  }
 
   /* ---------- açılış ---------- */
   function boot() {
@@ -136,7 +166,8 @@
     S.checkBadges();
     window.addEventListener('hashchange', render);
     U.bus.on('state', U.debounce(updateSide, 120));
-    U.bus.on('reload', function () { APP.applyTheme(); updateSide(); render(); });
+    // yedek ya da başka cihazdan gelen kayıt hedefi değiştirmiş olabilir: menüyü de yeniden kur
+    U.bus.on('reload', function () { APP.applyTheme(); buildShell(); updateSide(); render(); });
     U.bus.on('remote', updateSide);
     setInterval(updateTimer, 1000);
     // ilk dokunuşta ses motorunu hazırla (tarayıcılar sesi kullanıcı etkileşimiyle açar)
@@ -146,7 +177,8 @@
     // zamanlayıcı açıkken sayfa kapanırsa süre kaybolmasın
     window.addEventListener('pagehide', function () { S.save(true); });
     render();
-    if (!S.get().profile.onboarded) V.onboarding(function () { updateSide(); render(); });
+    if (!S.get().profile.onboarded) V.onboarding(function () { APP.rebuild(); });
+    registerSW();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

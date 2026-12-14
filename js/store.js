@@ -10,7 +10,8 @@
       createdAt: Date.now(),
       updatedAt: 0,
       profile: {
-        name: '', examDate: '2027-01-05', dailyGoal: 30, experience: 'some', naming: 'solfej',
+        // goal: 'hobi' (keyfi için öğrenen) ya da 'sinav' (bir sınava/kursa hazırlanan); ilk açılışta seçilir
+        name: '', goal: '', examDate: '', dailyGoal: 30, experience: 'some', naming: 'solfej',
         a4: 440, volume: 0.8, theme: 'system', onboarded: false, startDate: U.today(),
         showNames: true, showFingers: true
       },
@@ -41,10 +42,18 @@
     return base;
   }
 
+  /** Eski kayıtları yeni sürüme uyarlar. Hedef seçimi gelmeden önce kurulmuş
+   *  kayıtlar sınav için hazırlanmıştı: onlar sınav modunda kalır. */
+  function migrate(s) {
+    var p = s.profile;
+    if (p.goal !== 'hobi' && p.goal !== 'sinav') p.goal = p.onboarded ? 'sinav' : '';
+    return s;
+  }
+
   function loadLocal() {
     try {
       var raw = localStorage.getItem(KEY);
-      if (raw) return merge(defaults(), JSON.parse(raw));
+      if (raw) return migrate(merge(defaults(), JSON.parse(raw)));
     } catch (e) { /* bellek yok ya da bozuk */ }
     return null;
   }
@@ -57,6 +66,13 @@
   var state = loadLocal() || defaults();
   var S = (KY.store = {});
   S.get = function () { return state; };
+  /** Sınava hazırlanan biri mi? Değilse uygulama keyif için öğrenen birine göre davranır. */
+  S.isExam = function () { return state.profile.goal === 'sinav'; };
+  /** Bu kişiye uygun çalışma programı (sınav planı ya da adım adım program) */
+  S.plan = function () {
+    var C = KY.content;
+    return (C && C.plans && C.plans[S.isExam() ? 'sinav' : 'hobi']) || [];
+  };
   S.localOk = function () { return localOk; };
 
   // eski günlük sayaçlarını temizle
@@ -303,9 +319,9 @@
     { id: 'gamlar', name: 'Gam Gezgini', desc: 'Re, La ve Sol majör gamlarını Çal-Kontrol ile çaldın.', icon: 'route' },
     { id: 'saat-5', name: 'Beş Saatlik Emek', desc: 'Toplam 5 saat pratik yaptın.', icon: 'clock' },
     { id: 'teori', name: 'Teori Kurdu', desc: 'Bütün teori derslerini bitirdin.', icon: 'book' },
-    { id: 'deneme-80', name: 'Sınava Hazır', desc: 'Deneme sınavında %80 ve üzeri aldın.', icon: 'exam' },
+    { id: 'deneme-80', name: 'Yüksek Not', desc: 'Teori ve kulak denemesinde %80 ve üzeri aldın.', icon: 'exam' },
     { id: 'menuet', name: 'Menuet Zarafeti', desc: 'Menuet’in A bölümünü Çal-Kontrol ile bitirdin.', icon: 'trophy' },
-    { id: 'plan-21', name: '21 Gün Tamam', desc: 'Sınav planının bütün günlerini tamamladın.', icon: 'calendar' }
+    { id: 'plan-21', name: 'Program Tamam', desc: 'Programının bütün günlerini tamamladın.', icon: 'calendar' }
   ];
   S.BADGES = BADGES;
   S.award = function (id) {
@@ -344,7 +360,8 @@
         C.units.forEach(function (u) { if (u.theory) theory = theory.concat(u.lessons); });
         if (theory.length && theory.every(done)) S.award('teori');
       }
-      if (C && C.plan && C.plan.length && C.plan.every(function (d) { return state.plan[d.n] && state.plan[d.n].done; })) S.award('plan-21');
+      var plan = S.plan();
+      if (plan.length && plan.every(function (d) { return state.plan[d.n] && state.plan[d.n].done; })) S.award('plan-21');
     } finally { checking = false; }
   };
 
@@ -355,19 +372,22 @@
     return JSON.stringify({ app: 'keman-yolculugu', version: 1, exportedAt: new Date().toISOString(), state: state });
   };
   S.importJSON = function (text) {
-    var o = JSON.parse(text);
+    var o;
+    try { o = JSON.parse(text); } catch (e) { throw new Error('Bu bir Keman Yolculuğu yedeği değil (metin bozuk ya da eksik).'); }
     var s = o && o.state ? o.state : o;
-    if (!s || typeof s !== 'object' || !s.profile || !s.lessons) throw new Error('Bu dosya bir Keman Yolculuğu yedeği değil.');
-    state = merge(defaults(), s);
+    if (!s || typeof s !== 'object' || !s.profile || !s.lessons) throw new Error('Bu bir Keman Yolculuğu yedeği değil.');
+    state = migrate(merge(defaults(), s));
     S.save(true);
     pushRemoteNow();
     U.bus.emit('reload');
   };
   S.reset = function () {
-    var keep = { name: state.profile.name, examDate: state.profile.examDate };
+    var keep = { name: state.profile.name, goal: state.profile.goal, examDate: state.profile.examDate };
     state = defaults();
     state.profile.name = keep.name;
+    state.profile.goal = keep.goal;
     state.profile.examDate = keep.examDate;
+    state.profile.onboarded = !!keep.goal;
     S.save(true);
     pushRemoteNow();
     U.bus.emit('reload');
@@ -422,7 +442,7 @@
     var ru = d.updatedAt || 0;
     if (ru > (state.updatedAt || 0)) {
       try {
-        state = merge(defaults(), JSON.parse(d.json));
+        state = migrate(merge(defaults(), JSON.parse(d.json)));
         saveLocal();
         U.bus.emit('reload');
       } catch (e) { /* bozuk kayıt */ }

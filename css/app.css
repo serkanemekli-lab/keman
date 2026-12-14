@@ -639,6 +639,7 @@ button.chip { cursor: pointer; }
 .add-row input[type="text"] { flex: 1; min-width: 200px; }
 .add-row input[type="number"] { width: 90px; }
 .field input[type="text"], .field input[type="date"] { max-width: 320px; }
+.paste-box { display: block; width: 100%; min-height: 140px; margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface); color: inherit; font: 0.85rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; resize: vertical; }
 .custom-list li label { overflow-wrap: anywhere; }
 .history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .history li { display: grid; grid-template-columns: minmax(130px, 170px) 1fr 52px; gap: 12px; align-items: center; font-size: 0.92rem; }
