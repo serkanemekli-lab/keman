@@ -688,6 +688,8 @@ button.chip { cursor: pointer; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .onboard { display: flex; flex-direction: column; gap: 14px; }
 .onboard input[type="text"], .onboard input[type="date"] { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface); min-height: 42px; max-width: 100%; }
+.ob-restore { border-top: 1px solid var(--line); padding-top: 12px; }
+.ob-restore p { margin: 0 0 8px; }
 .toasts { position: fixed; z-index: 70; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; width: max-content; max-width: calc(100% - 32px); pointer-events: none; }
 .toast { padding: 10px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); font-weight: 500; box-shadow: var(--shadow); animation: toastIn 0.25s; text-align: center; }
 .toast-good { background: var(--ok); color: #fff; }

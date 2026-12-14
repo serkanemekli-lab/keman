@@ -748,13 +748,13 @@
     }, U.icon('up'), 'Önceki sürümden kopyala');
   }
 
-  /** Başka cihazda “Panoya kopyala” ile alınmış yedeği yapıştırarak yükler */
-  function pasteImport() {
+  /** Başka cihazda ya da önceki sürümde “Panoya kopyala” ile alınmış yedeği yapıştırarak yükler */
+  function pasteImport(onDone) {
     var ta = h('textarea', { class: 'paste-box', rows: '6', placeholder: 'Yedeği buraya yapıştır', 'aria-label': 'Yedek metni', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off' });
     U.modal({
       title: 'Yapıştırarak yükle',
       body: h('div', null,
-        h('p', { class: 'muted small' }, 'Başka bir cihazda “Panoya kopyala” ile aldığın yedeği buraya yapıştır (kutuya basılı tut, “Yapıştır”). Bu cihazdaki şimdiki ilerlemenin yerine yedekteki geçer.'),
+        h('p', { class: 'muted small' }, 'Önceki sürümde ya da başka bir cihazda, Ayarlar > Yedekleme’deki “Panoya kopyala” ile aldığın yedeği buraya yapıştır (Mac’te ⌘V; telefonda kutuya basılı tut, “Yapıştır”). Bu cihazdaki şimdiki ilerlemenin yerine yedekteki geçer.'),
         ta),
       actions: [
         { label: 'Vazgeç' },
@@ -763,31 +763,39 @@
             if (!ta.value.trim()) { U.toast('Önce yedeği kutuya yapıştır.', 'info'); return false; }
             try { S.importJSON(ta.value.trim()); U.toast('Yedek yüklendi.', 'good'); }
             catch (e) { U.toast(e.message || 'Yedek yüklenemedi.', 'warn', 5000); return false; }
+            if (typeof onDone === 'function') onDone();
           }
         }
       ]
     });
   }
 
-  /** Yedekleme kartı (İlerleme ve Ayarlar’da) */
-  V.backupCard = function () {
-    var st = S.get();
-    var box = h('section', { class: 'card backup' });
-    var fileIn = h('input', { type: 'file', accept: 'application/json,.json', id: 'backup-file', class: 'visually-hidden' });
+  /** Yedek dosyası seçme alanı: seçilen dosyayı yükler (ask: önce onay sorar) */
+  function backupFileInput(id, ask, onDone) {
+    var fileIn = h('input', { type: 'file', accept: 'application/json,.json', id: id, class: 'visually-hidden' });
     fileIn.addEventListener('change', function () {
       var f = fileIn.files && fileIn.files[0];
       if (!f) return;
       var rd = new FileReader();
       rd.onload = function () {
-        U.confirm('Yedekten yüklensin mi?', 'Bu cihazdaki şimdiki ilerlemenin yerine yedekteki ilerleme geçecek.', 'Yükle').then(function (ok) {
+        (ask ? U.confirm('Yedekten yüklensin mi?', 'Bu cihazdaki şimdiki ilerlemenin yerine yedekteki ilerleme geçecek.', 'Yükle') : Promise.resolve(true)).then(function (ok) {
           if (!ok) return;
           try { S.importJSON(String(rd.result)); U.toast('Yedek yüklendi.', 'good'); }
-          catch (e) { U.toast(e.message || 'Dosya okunamadı.', 'warn', 5000); }
+          catch (e) { U.toast(e.message || 'Dosya okunamadı.', 'warn', 5000); return; }
+          if (typeof onDone === 'function') onDone();
         });
       };
       rd.readAsText(f);
       fileIn.value = '';
     });
+    return fileIn;
+  }
+
+  /** Yedekleme kartı (İlerleme ve Ayarlar’da) */
+  V.backupCard = function () {
+    var st = S.get();
+    var box = h('section', { class: 'card backup' });
+    var fileIn = backupFileInput('backup-file', true);
     var last = st.backupAt ? new Date(st.backupAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'hiç alınmadı';
     box.append(h('h2', { class: 'card-title' }, 'Yedekleme'),
       h('p', null, 'İlerlemen bu cihazda otomatik kaydedilir. Uygulamanın verileri silinirse kaybolmasın diye haftada bir yedek dosyası indir; başka bir cihaza geçerken de bu dosyayı yüklersin.'),
@@ -810,10 +818,10 @@
               .catch(function () { U.toast('Panoya kopyalanamadı.', 'warn'); });
           }
         }, U.icon('copy'), 'Panoya kopyala'),
-        h('button', { class: 'btn btn-ghost', type: 'button', onClick: pasteImport }, U.icon('up'), 'Yapıştırarak yükle'),
+        h('button', { class: 'btn btn-ghost', type: 'button', onClick: function () { pasteImport(); } }, U.icon('up'), 'Yapıştırarak yükle'),
         oldCopyButton()),
       iosBrowserTab() ? h('p', { class: 'muted small' }, 'İpucu (iPhone/iPad): Safari’de Paylaş düğmesine dokunup “Ana Ekrana Ekle”yi seç. Uygulama tam ekran açılır, internetsiz çalışır ve kayıtların daha güvende olur. Ana ekrandaki uygulamanın kayıtları Safari’dekinden ayrıdır: yedeğini ana ekrandaki uygulamada yükle. Ses gelmezse telefonun sessiz modunu kapat.') : null,
-      macSafariTab() ? h('p', { class: 'muted small' }, 'İpucu (Mac): Safari, uzun süre girilmeyen sitelerin verilerini silebilir. Bunu önlemek için uygulamayı Safari’de açıkken “Dosya > Dock’a Ekle” ile uygulama gibi kur ya da Chrome kullan.') : null);
+      macSafariTab() ? h('p', { class: 'muted small' }, 'İpucu (Mac): Safari, uzun süre girilmeyen sitelerin verilerini silebilir. Bunu önlemek için uygulamayı Safari’de açıkken “Dosya > Dock’a Ekle” ile uygulama gibi kur ya da Chrome kullan. Dock’taki uygulama kayıtlarını Safari’den ayrı tutar: önce burada “Panoya kopyala”ya bas, sonra Dock’taki uygulamada “Yapıştırarak yükle”yi kullan.') : null);
     return box;
   };
 
@@ -894,6 +902,12 @@
     var goalSel = KY.tools.segmented([{ v: 15, l: '15 dk' }, { v: 20, l: '20 dk' }, { v: 30, l: '30 dk' }, { v: 45, l: '45 dk' }], goal, function (v) { goal = v; }, 'Günlük hedef');
     var expSel = KY.tools.segmented([{ v: 'none', l: 'Hiç çalmadım' }, { v: 'some', l: 'Biraz denedim' }, { v: 'past', l: 'Eskiden çalıyordum' }], exp, function (v) { exp = v; }, 'Deneyim');
     var m = null, old = S.oldVersion();
+    /* Yedek ya da önceki sürümden ilerleme yüklendiyse karşılamayı kapatıp uygulamayı başlatır */
+    function restored() {
+      if (!S.get().profile.onboarded) { U.toast('Yedekte profil bilgisi yok. Birkaç kısa soruyu yanıtlayıp başla.', 'info', 5000); return; }
+      if (m) m.close();
+      if (done) done();
+    }
     var oldBox = old ? h('div', { class: 'callout callout-tip' }, U.icon('route'),
       h('div', null,
         h('p', null, h('strong', null, 'Önceki sürümde ilerlemen var. '),
@@ -901,11 +915,16 @@
         h('button', {
           class: 'btn btn-ghost btn-sm', type: 'button', onClick: function () {
             try { S.importOld(); } catch (e) { U.toast(e.message, 'warn', 5000); return; }
-            if (m) m.close();
             U.toast('İlerlemen kopyalandı. Kaldığın yerden devam!', 'good');
-            if (done) done();
+            restored();
           }
         }, U.icon('up'), 'İlerlememi kopyala'))) : null;
+    var restoreBox = h('div', { class: 'ob-restore' },
+      h('p', { class: 'muted small' }, 'Önceki sürümden ya da başka bir cihazdan yedeğin varsa yükleyip kaldığın yerden devam edebilirsin:'),
+      h('div', { class: 'row wrap' },
+        h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onClick: function () { pasteImport(restored); } }, U.icon('up'), 'Yapıştırarak yükle'),
+        h('label', { class: 'btn btn-ghost btn-sm', for: 'ob-backup-file' }, U.icon('up'), 'Dosyadan yükle'),
+        backupFileInput('ob-backup-file', false, restored)));
     var body = h('div', { class: 'onboard' },
       oldBox,
       h('p', null, old ? 'Ya da baştan başla. Birkaç kısa soru:' : 'Bu uygulama kemanı sıfırdan, adım adım ve keyifle öğrenmen için var. Birkaç kısa soru:'),
@@ -914,7 +933,8 @@
       dateField,
       h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Günde ne kadar çalışmak istersin?'), goalSel),
       h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Kemanla geçmişin'), expSel),
-      h('p', { class: 'muted small' }, 'İlerlemen yalnızca bu cihazda kaydedilir; üyelik gerekmez. İstediğin zaman Ayarlar’dan değiştirebilirsin.'));
+      h('p', { class: 'muted small' }, 'İlerlemen yalnızca bu cihazda kaydedilir; üyelik gerekmez. İstediğin zaman Ayarlar’dan değiştirebilirsin.'),
+      restoreBox);
     m = U.modal({
       title: 'Keman Yolculuğu’na hoş geldin!', body: body, dismissable: false,
       actions: [{

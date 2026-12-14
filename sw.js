@@ -2,7 +2,7 @@
  * BU DOSYA tools/surum.js İLE ÜRETİLİR; elle değiştirme. Uygulamada bir şey
  * değiştirince “node tools/surum.js” çalıştır ki telefonlar yeni sürümü alsın. */
 'use strict';
-const VERSION = 'ky-24074d7e8f27';
+const VERSION = 'ky-0da1fff91068';
 // Aynı alan adında başka uygulamalar da olabilir (ör. serkanemekli-lab.github.io altındaki öbür siteler):
 // önbellek adı bu uygulamanın yolunu içerir ki kimse ötekinin önbelleğini silmesin.
 const SCOPE = new URL(self.registration.scope).pathname;
