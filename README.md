@@ -2,7 +2,9 @@
 
 Kemanı sıfırdan ve keyifle öğrenmek için hazırlanmış, ücretsiz bir çalışma uygulaması. Reklam ve üyelik yok. Telefonda, tablette ve bilgisayarda tarayıcıdan açılır; kurulduktan sonra internetsiz de çalışır. İlerleme otomatik kaydedilir.
 
-**Uygulamayı aç:** [serkanemekli-lab.github.io/keman-yolculugu](https://serkanemekli-lab.github.io/keman-yolculugu/)
+**Uygulamayı aç:** [serkanemekli-lab.github.io/keman](https://serkanemekli-lab.github.io/keman/)
+
+Sınava hazırlık için yapılan ilk sürüm, olduğu gibi kendi adresinde duruyor: [serkanemekli-lab.github.io/keman-yolculugu](https://serkanemekli-lab.github.io/keman-yolculugu/) (depo: `keman-yolculugu`).
 
 ## İki çalışma biçimi
 
@@ -11,7 +13,7 @@ Kemanı sıfırdan ve keyifle öğrenmek için hazırlanmış, ücretsiz bir ça
 - **Keyfim için** (varsayılan): tarih yok. 22 adımlık program kişinin kendi hızında ilerler. Ana sayfada yolculuğun ne kadarının bittiği görünür.
 - **Sınava hazırlanıyorum:** bir kursun ya da okulun seviye sınavı için. Geri sayım, sınav tarihine göre 23 günlük plan ve deneme sınavı açılır.
 
-Eski sürümden gelen kayıtlar sınav modunda açılır, böylece sınava hazırlanan biri için hiçbir şey değişmez.
+İki sürüm aynı tarayıcıda birbirinin kaydına dokunmaz. İlk sürümü kullanan biri bu sürümü aynı tarayıcıda açınca, karşılama ekranında ilerlemesini tek dokunuşla buraya **kopyalayabilir**; ilk sürüm olduğu gibi kalır. Kopyalanan kayıt sınav modunda açılır. Sonradan yeniden kopyalamak için Ayarlar → Yedekleme → **Önceki sürümden kopyala**.
 
 ## İçindekiler
 
@@ -27,7 +29,7 @@ Eski sürümden gelen kayıtlar sınav modunda açılır, böylece sınava hazı
 
 ## Nasıl kurulur?
 
-Uygulama GitHub Pages’te yayında: **https://serkanemekli-lab.github.io/keman-yolculugu/**. İlk açılışta kendi dosyalarını cihaza kaydeder; sonra internet olmadan da açılır. Yeni bir sürüm yayınlandığında arka planda iner ve bir sonraki açılışta devreye girer.
+Uygulama GitHub Pages’te yayında: **https://serkanemekli-lab.github.io/keman/**. Bu depoda `main` dalına her gönderimden bir iki dakika sonra site güncellenir. İlk açılışta kendi dosyalarını cihaza kaydeder; sonra internet olmadan da açılır. Yeni bir sürüm yayınlandığında arka planda iner ve bir sonraki açılışta devreye girer.
 
 - **iPhone / iPad:** Safari’de adresi aç, **Paylaş → Ana Ekrana Ekle**. Ana ekrandaki simgeyle tam ekran açılır. Ana ekrandaki uygulamanın kayıtları Safari’dekinden ayrıdır, o yüzden yedek varsa onu ana ekrandaki uygulamaya yükle. Ses gelmezse telefonun sessiz modunu kapat.
 - **Android:** Chrome’da adresi aç, menüden **Ana ekrana ekle / Uygulamayı yükle**. Google Play sürümü hazırlanıyor (bkz. `store/MAGAZA.md`).

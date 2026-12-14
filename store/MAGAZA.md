@@ -74,7 +74,7 @@ Uygulama bir öğretmenin yerini tutmaz, ama her gün düzenli çalışmanı kol
 
 - **Kategori:** Eğitim. **Etiketler:** Müzik eğitimi, Enstrüman öğrenme (Console’daki listeden en yakınları).
 - **İletişim e-postası:** geliştirici hesabının e-postası (mağaza sayfasında herkese görünür).
-- **Gizlilik politikası:** `https://serkanemekli-lab.github.io/keman-yolculugu/gizlilik.html`. Bu sayfanın, başvurudan önce ana dalda (main) yayında olması gerekir.
+- **Gizlilik politikası:** `https://serkanemekli-lab.github.io/keman/gizlilik.html` (yayında).
 - **Uygulama erişimi:** Tüm işlevler özel erişim gerektirmeden kullanılabilir (giriş yok).
 - **Reklamlar:** Hayır, uygulamada reklam yok.
 - **İçerik derecelendirmesi (IARC):** kategori “Diğer / Eğitim”. Şiddet, cinsellik, küfür, kumar, kullanıcılar arası iletişim, konum paylaşımı ve dijital satın alma sorularının hepsine “Hayır”. Beklenen sonuç: 3+ (Herkes).
@@ -90,7 +90,7 @@ Uygulama bir öğretmenin yerini tutmaz, ama her gün düzenli çalışmanı kol
 2. **Android paketi (TWA):** Uygulama, GitHub Pages adresindeki sürümü tam ekran açan küçük bir Android kabuğuyla yayınlanır. Böylece siteye gönderilen her güncelleme telefona da kendiliğinden gelir. Paket [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap) ile hazırlanır. İlk çalıştırmada Java ve Android SDK’yı kendisi indirir:
    ```
    npm i -g @bubblewrap/cli
-   bubblewrap init --manifest https://serkanemekli-lab.github.io/keman-yolculugu/manifest.webmanifest
+   bubblewrap init --manifest https://serkanemekli-lab.github.io/keman/manifest.webmanifest
    bubblewrap build
    ```
    `init` bir imzalama anahtarı (keystore) oluşturur. Bu dosyayı ve şifresini kaybetme; güvenli bir yerde yedekle.

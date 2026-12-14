@@ -2,7 +2,11 @@
  * BU DOSYA tools/surum.js İLE ÜRETİLİR; elle değiştirme. Uygulamada bir şey
  * değiştirince “node tools/surum.js” çalıştır ki telefonlar yeni sürümü alsın. */
 'use strict';
-const VERSION = 'ky-365aa1548524';
+const VERSION = 'ky-24074d7e8f27';
+// Aynı alan adında başka uygulamalar da olabilir (ör. serkanemekli-lab.github.io altındaki öbür siteler):
+// önbellek adı bu uygulamanın yolunu içerir ki kimse ötekinin önbelleğini silmesin.
+const SCOPE = new URL(self.registration.scope).pathname;
+const CACHE = VERSION + '@' + SCOPE;
 const FILES = [
   "./",
   "assets/apple-touch-icon.png",
@@ -39,14 +43,14 @@ const FILES = [
 
 self.addEventListener('install', function (e) {
   // HTTP önbelleğini atla: yeni sürümün dosyaları eskileriyle karışmasın
-  e.waitUntil(caches.open(VERSION)
+  e.waitUntil(caches.open(CACHE)
     .then(function (c) { return c.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); })); })
     .then(function () { return self.skipWaiting(); }));
 });
 
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys()
-    .then(function (keys) { return Promise.all(keys.filter(function (k) { return k.indexOf('ky-') === 0 && k !== VERSION; }).map(function (k) { return caches.delete(k); })); })
+    .then(function (keys) { return Promise.all(keys.filter(function (k) { return k.indexOf('ky-') === 0 && k.slice(-SCOPE.length - 1) === '@' + SCOPE && k !== CACHE; }).map(function (k) { return caches.delete(k); })); })
     .then(function () { return self.clients.claim(); }));
 });
 
@@ -54,10 +58,10 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  e.respondWith(caches.match(req, { cacheName: VERSION, ignoreSearch: true }).then(function (r) {
+  e.respondWith(caches.match(req, { cacheName: CACHE, ignoreSearch: true }).then(function (r) {
     return r || fetch(req).catch(function (err) {
       // internet yokken bilinmeyen bir adres açılırsa uygulamanın kendisini göster
-      if (req.mode === 'navigate') return caches.match('./', { cacheName: VERSION });
+      if (req.mode === 'navigate') return caches.match('./', { cacheName: CACHE });
       throw err;
     });
   }));

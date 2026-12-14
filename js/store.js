@@ -2,7 +2,10 @@
 (function () {
   'use strict';
   var KY = window.KY, U = KY.U;
-  var KEY = 'kemanYolculugu.v1';
+  var KEY = 'kemanYolculugu.v2';
+  /* Önceki sürüm (aynı alan adında yayında kalan sınav sürümü) bu anahtarı kullanır.
+     Bu sürüm onu yalnızca okur, kullanıcı isterse ilerlemeyi kopyalar; asla yazmaz. */
+  var OLD_KEY = 'kemanYolculugu.v1';
 
   function defaults() {
     return {
@@ -380,6 +383,23 @@
     S.save(true);
     pushRemoteNow();
     U.bus.emit('reload');
+  };
+  /** Bu tarayıcıda önceki sürümün ilerlemesi var mı? Varsa kısa özetini döndürür. */
+  S.oldVersion = function () {
+    try {
+      var raw = localStorage.getItem(OLD_KEY);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || !o.profile || !o.lessons || !o.profile.onboarded) return null;
+      var done = Object.keys(o.lessons).filter(function (k) { return o.lessons[k] && o.lessons[k].done; }).length;
+      return { name: o.profile.name || '', lessons: done, raw: raw };
+    } catch (e) { return null; }
+  };
+  /** Önceki sürümdeki ilerlemeyi bu sürüme kopyalar; önceki sürümün kaydı olduğu gibi kalır. */
+  S.importOld = function () {
+    var o = S.oldVersion();
+    if (!o) throw new Error('Önceki sürümde bir ilerleme bulunamadı.');
+    S.importJSON(o.raw);
   };
   S.reset = function () {
     var keep = { name: state.profile.name, goal: state.profile.goal, examDate: state.profile.examDate };

@@ -318,6 +318,7 @@ button.chip { cursor: pointer; }
 .callout-warn > .ico { color: var(--warn); }
 .callout-fun { background: var(--accent-soft); }
 .callout-fun > .ico { color: var(--accent); }
+.callout p + .btn { margin-top: 10px; }
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
 .table th, .table td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }

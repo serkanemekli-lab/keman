@@ -733,6 +733,21 @@
   /** iPhone ya da iPad’de, ana ekrana eklenmemiş bir tarayıcı sekmesinde mi açık? */
   function iosBrowserTab() { return iosDevice() && !standalone(); }
 
+  /** Bu tarayıcıda önceki sürümün ilerlemesi varsa onu buraya kopyalayan düğme */
+  function oldCopyButton() {
+    var old = S.oldVersion();
+    if (!old) return null;
+    return h('button', {
+      class: 'btn btn-ghost', type: 'button', onClick: function () {
+        U.confirm('Önceki sürümden kopyalansın mı?', 'Bu sürümdeki şimdiki ilerlemenin yerine önceki sürümdeki ilerleme (' + old.lessons + ' ders) geçecek. Önceki sürüm olduğu gibi kalır.', 'Kopyala').then(function (ok) {
+          if (!ok) return;
+          try { S.importOld(); U.toast('Önceki sürümdeki ilerleme kopyalandı.', 'good'); }
+          catch (e) { U.toast(e.message || 'Kopyalanamadı.', 'warn', 5000); }
+        });
+      }
+    }, U.icon('up'), 'Önceki sürümden kopyala');
+  }
+
   /** Başka cihazda “Panoya kopyala” ile alınmış yedeği yapıştırarak yükler */
   function pasteImport() {
     var ta = h('textarea', { class: 'paste-box', rows: '6', placeholder: 'Yedeği buraya yapıştır', 'aria-label': 'Yedek metni', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off' });
@@ -795,7 +810,8 @@
               .catch(function () { U.toast('Panoya kopyalanamadı.', 'warn'); });
           }
         }, U.icon('copy'), 'Panoya kopyala'),
-        h('button', { class: 'btn btn-ghost', type: 'button', onClick: pasteImport }, U.icon('up'), 'Yapıştırarak yükle')),
+        h('button', { class: 'btn btn-ghost', type: 'button', onClick: pasteImport }, U.icon('up'), 'Yapıştırarak yükle'),
+        oldCopyButton()),
       iosBrowserTab() ? h('p', { class: 'muted small' }, 'İpucu (iPhone/iPad): Safari’de Paylaş düğmesine dokunup “Ana Ekrana Ekle”yi seç. Uygulama tam ekran açılır, internetsiz çalışır ve kayıtların daha güvende olur. Ana ekrandaki uygulamanın kayıtları Safari’dekinden ayrıdır: yedeğini ana ekrandaki uygulamada yükle. Ses gelmezse telefonun sessiz modunu kapat.') : null,
       macSafariTab() ? h('p', { class: 'muted small' }, 'İpucu (Mac): Safari, uzun süre girilmeyen sitelerin verilerini silebilir. Bunu önlemek için uygulamayı Safari’de açıkken “Dosya > Dock’a Ekle” ile uygulama gibi kur ya da Chrome kullan.') : null);
     return box;
@@ -877,15 +893,29 @@
     }, 'Neden keman?');
     var goalSel = KY.tools.segmented([{ v: 15, l: '15 dk' }, { v: 20, l: '20 dk' }, { v: 30, l: '30 dk' }, { v: 45, l: '45 dk' }], goal, function (v) { goal = v; }, 'Günlük hedef');
     var expSel = KY.tools.segmented([{ v: 'none', l: 'Hiç çalmadım' }, { v: 'some', l: 'Biraz denedim' }, { v: 'past', l: 'Eskiden çalıyordum' }], exp, function (v) { exp = v; }, 'Deneyim');
+    var m = null, old = S.oldVersion();
+    var oldBox = old ? h('div', { class: 'callout callout-tip' }, U.icon('route'),
+      h('div', null,
+        h('p', null, h('strong', null, 'Önceki sürümde ilerlemen var. '),
+          'Bu tarayıcıda Keman Yolculuğu’nun önceki sürümünde ' + old.lessons + ' ders bitirmişsin. İstersen buraya kopyalayıp kaldığın yerden devam et; önceki sürüm olduğu gibi kalır.'),
+        h('button', {
+          class: 'btn btn-ghost btn-sm', type: 'button', onClick: function () {
+            try { S.importOld(); } catch (e) { U.toast(e.message, 'warn', 5000); return; }
+            if (m) m.close();
+            U.toast('İlerlemen kopyalandı. Kaldığın yerden devam!', 'good');
+            if (done) done();
+          }
+        }, U.icon('up'), 'İlerlememi kopyala'))) : null;
     var body = h('div', { class: 'onboard' },
-      h('p', null, 'Bu uygulama kemanı sıfırdan, adım adım ve keyifle öğrenmen için var. Birkaç kısa soru:'),
+      oldBox,
+      h('p', null, old ? 'Ya da baştan başla. Birkaç kısa soru:' : 'Bu uygulama kemanı sıfırdan, adım adım ve keyifle öğrenmen için var. Birkaç kısa soru:'),
       h('div', { class: 'field' }, h('label', { class: 'field-label', for: 'ob-name' }, 'Sana nasıl hitap edeyim?'), name),
       h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Neden keman?'), purposeSel),
       dateField,
       h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Günde ne kadar çalışmak istersin?'), goalSel),
       h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Kemanla geçmişin'), expSel),
       h('p', { class: 'muted small' }, 'İlerlemen yalnızca bu cihazda kaydedilir; üyelik gerekmez. İstediğin zaman Ayarlar’dan değiştirebilirsin.'));
-    U.modal({
+    m = U.modal({
       title: 'Keman Yolculuğu’na hoş geldin!', body: body, dismissable: false,
       actions: [{
         label: 'Yolculuğa başla', kind: 'primary', onClick: function () {
