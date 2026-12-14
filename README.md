@@ -1,60 +1,66 @@
 # Keman Yolculuğu
 
-Sıfırdan **A2** düzeyine keman öğrenmek için hazırlanmış, tarayıcıda çalışan bir çalışma uygulaması. Kurulum gerektirmez; Mac’te Safari ya da Chrome ile açılır. İlerleme otomatik kaydedilir.
+Kemanı sıfırdan ve keyifle öğrenmek için hazırlanmış, ücretsiz bir çalışma uygulaması. Reklam ve üyelik yok. Telefonda, tablette ve bilgisayarda tarayıcıdan açılır; kurulduktan sonra internetsiz de çalışır. İlerleme otomatik kaydedilir.
 
 **Uygulamayı aç:** [serkanemekli-lab.github.io/keman-yolculugu](https://serkanemekli-lab.github.io/keman-yolculugu/)
 
+## İki çalışma biçimi
+
+İlk açılışta (ve sonra **Ayarlar**’dan) hedef seçilir:
+
+- **Keyfim için** (varsayılan): tarih yok. 22 adımlık program kişinin kendi hızında ilerler. Ana sayfada yolculuğun ne kadarının bittiği görünür.
+- **Sınava hazırlanıyorum:** bir kursun ya da okulun seviye sınavı için. Geri sayım, sınav tarihine göre 23 günlük plan ve deneme sınavı açılır.
+
+Eski sürümden gelen kayıtlar sınav modunda açılır, böylece sınava hazırlanan biri için hiçbir şey değişmez.
+
 ## İçindekiler
 
-- **Yolculuk:** 8 ünitede 43 ders. Kemanı tanımaktan, nota ve ritim okumaya, birinci pozisyonda dört tele, gamlara, yay tekniklerine ve sınav hazırlığına kadar. Her derste dinlenebilen nota örnekleri ve kısa bir test var.
+- **Yolculuk:** 8 ünitede 43 ders. Kemanı tanımaktan, nota ve ritim okumaya, birinci pozisyonda dört tele, gamlara, yay tekniklerine, etüt, deşifre ve sahneye kadar. Her derste dinlenebilen nota örnekleri ve kısa bir test var.
 - **Parçalar:** 35 parça, gam, arpej ve etüt. Boş tel parçalarından Bach’ın Anna Magdalena Defteri’ndeki Menuet’e kadar. Her parça:
   - piyano eşliğiyle dinlenebilir (melodi kapatılıp yalnızca eşlikle çalınabilir),
   - nota adları ve parmak numaralarıyla gösterilebilir,
   - **Çal-Kontrol** modunda mikrofonla dinlenir: doğru notayı çalınca sıradakine geçer, sonunda yıldız verir.
 - **Araçlar:** akort aleti, metronom, Nota Avı (nota okuma oyunu), parmak haritası, kulak eğitimi, ritim antrenörü, deşifre (her seferinde yeni ezgi üretir) ve ses kaydı.
-- **Sınav planı:** sınava kadar 23 günlük, gün gün çalışma planı. Daha geç başlanırsa uygulama hangi günlerin birleştirilebileceğini söyler (ör. “Esnek gün” atlanabilir).
-- **Deneme sınavı:** teori ve kulak sorularıyla deneme, uygulama becerileri için öz değerlendirme ve “kursun istedikleri” listesi.
+- **Program / Sınav planı:** keyif modunda 22 adım, sınav modunda sınav tarihine göre 23 gün. Sınav modunda daha geç başlanırsa uygulama hangi günlerin birleştirilebileceğini söyler.
+- **Kendini dene / Deneme sınavı:** teori ve kulak sorularıyla deneme, beceriler için öz değerlendirme. Sınav modunda ayrıca “kursun istedikleri” listesi.
 - **İlerleme:** pratik süresi, günlük seri, ısı haritası, rozetler, yedekleme.
 
-## Nasıl açılır?
+## Nasıl kurulur?
 
-### 1. İnternet adresinden (önerilen)
+Uygulama GitHub Pages’te yayında: **https://serkanemekli-lab.github.io/keman-yolculugu/**. İlk açılışta kendi dosyalarını cihaza kaydeder; sonra internet olmadan da açılır. Yeni bir sürüm yayınlandığında arka planda iner ve bir sonraki açılışta devreye girer.
 
-Uygulama GitHub Pages’te yayında: **https://serkanemekli-lab.github.io/keman-yolculugu/**
+- **iPhone / iPad:** Safari’de adresi aç, **Paylaş → Ana Ekrana Ekle**. Ana ekrandaki simgeyle tam ekran açılır. Ana ekrandaki uygulamanın kayıtları Safari’dekinden ayrıdır, o yüzden yedek varsa onu ana ekrandaki uygulamaya yükle. Ses gelmezse telefonun sessiz modunu kapat.
+- **Android:** Chrome’da adresi aç, menüden **Ana ekrana ekle / Uygulamayı yükle**. Google Play sürümü hazırlanıyor (bkz. `store/MAGAZA.md`).
+- **Mac:** Safari’de **Dosya → Dock’a Ekle** ya da Chrome’da adres çubuğundaki “yükle” simgesi. Uygulama kendi penceresinde açılır.
+- **Mikrofon:** akort aleti, Çal-Kontrol, “duyduğunu çal” ve kayıt ilk açıldığında mikrofon izni ister: **İzin ver**. Mac’te izin penceresi çıkmazsa **Sistem Ayarları → Gizlilik ve Güvenlik → Mikrofon** bölümüne bak.
 
-Mikrofonlu özellikler (akort, Çal-Kontrol, kayıt) bu adreste sorunsuz çalışır. Adresi Mac’te açtıktan sonra:
-
-- **Safari:** üst menüden **Dosya → Dock’a Ekle**. Uygulama kendi penceresinde açılır ve verileri kalıcı olur.
-- **Chrome:** adres çubuğundaki “yükle” simgesiyle uygulama olarak yükleyebilirsin.
-- İlk kez akort aletini ya da Çal-Kontrol’ü açtığında tarayıcı mikrofon izni ister: **İzin ver**. İzin penceresi çıkmazsa Mac’te **Sistem Ayarları → Gizlilik ve Güvenlik → Mikrofon** bölümünde tarayıcıya izin verildiğini kontrol et.
-
-Bu depoya yeni bir sürüm gönderildiğinde site bir iki dakika içinde kendiliğinden güncellenir. İlerleme tarayıcıda saklandığı için güncellemeyle silinmez.
-
-**Kendi kopyanı yayınlamak istersen:** depoyu **Fork** ile kendi hesabına kopyala. Sonra **Settings → Pages** bölümünde **Source: Deploy from a branch**, **Branch: main** ve **/(root)** seçip **Save**’e bas. Bir iki dakika sonra uygulama `https://KULLANICI-ADIN.github.io/keman-yolculugu/` adresinde açılır.
-
-### 2. Dosyadan doğrudan
-
-`index.html` dosyasını Chrome’la açarsan dersler, notalar, sesler ve testler çalışır. İnternet bağlantısı gerekir (nota çizim kütüphanesi ve yazı tipleri internetten gelir). Mikrofon özellikleri dosyadan açınca her tarayıcıda çalışmayabilir; bunlar için 1. yolu kullan.
+**Kendi kopyanı yayınlamak istersen:** depoyu **Fork** ile kendi hesabına kopyala. Sonra **Settings → Pages** bölümünde **Source: Deploy from a branch**, **Branch: main** ve **/(root)** seçip **Save**’e bas.
 
 ## İlerleme nerede saklanıyor?
 
-İlerleme, uygulamanın açıldığı tarayıcının kendi belleğinde (`localStorage`) tutulur. Hesap ya da sunucu gerekmez; hiçbir veri ve hiçbir ses kaydı dışarı gönderilmez.
+İlerleme yalnızca uygulamanın açıldığı cihazda, tarayıcının belleğinde (`localStorage`) tutulur. Hesap ya da sunucu yok; hiçbir veri ve hiçbir ses dışarı gönderilmez. Ayrıntılar: [gizlilik.html](gizlilik.html).
 
-- **Yedek al:** İlerleme ya da Ayarlar sayfasındaki **Yedeği indir** düğmesi bir `.json` dosyası indirir. Haftada bir yedek almak iyi bir alışkanlık.
-- **Başka bilgisayara taşı:** yeni bilgisayarda **Yedekten yükle** ile bu dosyayı seç.
-- **Safari uyarısı:** Safari, 7 gün boyunca hiç ziyaret edilmeyen sitelerin verilerini silebilir. Uygulamayı **Dock’a ekleyerek** kullanırsan ya da Chrome kullanırsan bu sorun olmaz. Yine de yedek almak en güvenlisidir.
-
-İleride birden fazla cihaz arasında otomatik eşitleme istenirse depolama katmanı (`js/store.js`) Supabase gibi bir veritabanına bağlanabilecek şekilde tek bir yerde toplandı.
+- **Yedek al:** İlerleme ya da Ayarlar sayfasındaki **Yedeği indir** bir `.json` dosyası indirir; **Panoya kopyala** aynı yedeği metin olarak kopyalar.
+- **Başka cihaza taşı:** yeni cihazda **Yedekten yükle** ile dosyayı seç ya da **Yapıştırarak yükle** ile kopyaladığın metni yapıştır. Mac’ten iPhone’a en kolayı: Mac’te **Panoya kopyala**, iPhone’da **Yapıştırarak yükle** (aynı Apple hesabında ve Handoff açıkken pano iki cihaz arasında ortaktır).
+- **Safari uyarısı:** Safari, 7 gün boyunca girilmeyen sitelerin verilerini silebilir. Uygulamayı ana ekrana ya da Dock’a ekleyerek kullanırsan bu sorun olmaz. Yine de ara sıra yedek almak en güvenlisi.
 
 ## Geliştirme notları
 
-Derleme adımı yok; düz HTML, CSS ve JavaScript. Bilgisayarda denemek için Node.js yüklüyse proje klasöründe `node tools/serve.js . 8123` çalıştırıp `http://localhost:8123` adresini aç (mikrofon `localhost` üzerinde de çalışır).
+Derleme adımı yok; düz HTML, CSS ve JavaScript. Bilgisayarda denemek için proje klasöründe `node tools/serve.js . 8123` çalıştırıp `http://localhost:8123` adresini aç (mikrofon `localhost` üzerinde de çalışır).
+
+**Her değişiklikten sonra, göndermeden önce:** `node tools/surum.js`. Bu komut dosyalardan yeni bir sürüm parmak izi hesaplayıp `sw.js`’i yeniden yazar. Çalıştırılmazsa telefonlar eski sürümde kalır. `node tools/surum.js --check` yalnızca kontrol eder. Yerelde denerken de aynı şey geçerli: değişiklik görünmüyorsa bu komutu çalıştırıp sayfayı iki kez yenile.
 
 ```
 index.html               giriş sayfası
+gizlilik.html            gizlilik politikası
+manifest.webmanifest     uygulama bilgileri ve simgeler
+sw.js                    internetsiz çalışma (tools/surum.js üretir, elle değiştirme)
 css/app.css              görünüm (açık/koyu tema)
+css/fonts.css, fonts/    yazı tipleri (Inter, Bricolage Grotesque) ve lisansları
+vendor/                  abcjs nota kütüphanesi ve lisansı
+assets/                  simgeler (SVG kaynakları ve PNG’leri)
 js/util.js               yardımcılar, ikonlar, pencereler
-js/store.js              ilerleme kaydı, puan, rozet, yedek
+js/store.js              ilerleme kaydı, hedef (keyif/sınav), puan, rozet, yedek
 js/audio.js              ses motoru: keman sesi, piyano eşliği, metronom
 js/pitch.js              mikrofon ve perde algılama (McLeod yöntemi), kayıt
 js/music.js              nota adları, birinci pozisyon parmakları, ABC yardımcıları
@@ -64,9 +70,11 @@ js/widgets.js            ders içi çizimler (keman, yay, klavye, parmak haritas
 js/tools.js              araçlar
 js/data/lessons.js       üniteler ve dersler
 js/data/pieces.js        parçalar (ABC notasyonu)
-js/data/plan.js          sınav planı ve beceri listesi
+js/data/plan.js          keyif programı, sınav planı ve beceri listesi
 js/views.js, js/app.js   sayfalar ve yönlendirme
 tools/serve.js           bilgisayarda denemek için küçük sunucu
+tools/surum.js           sw.js üreticisi (sürüm parmak izi ve dosya listesi)
+store/                   Google Play görselleri ve metinleri (MAGAZA.md)
 ```
 
 **Yeni parça eklemek:** `js/data/pieces.js` içindeki listeye bir nesne ekle. Notalar [ABC notasyonuyla](https://abcnotation.com/) yazılır; tırnak içindeki akor adları (`"D"`, `"A7"`) piyano eşliğini üretir ve ekranda gösterilmez. Örnek:
@@ -79,8 +87,11 @@ tools/serve.js           bilgisayarda denemek için küçük sunucu
 
 **Yeni ders eklemek:** `js/data/lessons.js` içinde `L.push({...})` ile; blok türleri dosyanın başındaki kısaltmalarda (`P`, `H`, `LI`, `TIP`, `ABC`, `PIECE`, `WID`, `TOOL`, `STEPS`, `TABLE`, `CHECK`, `LINK`).
 
+Yeni dosya eklersen (`css/`, `js/`, `vendor/`, `fonts/`, `assets/` altında) `tools/surum.js` onu kendiliğinden önbelleğe alır.
+
 ## Kaynaklar ve lisanslar
 
-- Notalar [abcjs](https://github.com/paulrosen/abcjs) (MIT lisansı) ile çizilir; cdnjs üzerinden yüklenir.
+- Notalar [abcjs](https://github.com/paulrosen/abcjs) 6.4.4 (MIT lisansı) ile çizilir; `vendor/` klasöründe, lisansıyla birlikte.
+- Yazı tipleri Inter ve Bricolage Grotesque, SIL Open Font License 1.1; `fonts/` klasöründe, lisanslarıyla birlikte.
 - Parçalar kamu malı halk ezgileri ve klasik eserlerdir (Beethoven, Mozart, Pachelbel, Petzold/Bach). Etütler ve alıştırmalar bu uygulama için yazılmıştır.
 - Sesler tarayıcıda sentezlenir; ses dosyası kullanılmaz.

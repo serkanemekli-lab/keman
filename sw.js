@@ -2,7 +2,7 @@
  * BU DOSYA tools/surum.js İLE ÜRETİLİR; elle değiştirme. Uygulamada bir şey
  * değiştirince “node tools/surum.js” çalıştır ki telefonlar yeni sürümü alsın. */
 'use strict';
-const VERSION = 'ky-fd0a2542fe2e';
+const VERSION = 'ky-365aa1548524';
 const FILES = [
   "./",
   "assets/apple-touch-icon.png",
